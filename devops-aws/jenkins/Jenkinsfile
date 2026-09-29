@@ -1,0 +1,122 @@
+pipeline {
+    agent any
+
+    environment {
+        BACKEND_IMAGE = 'todo-backend'
+        ENV_FILE = '/run/secrets/.env'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/JaehoonSong12/PEP-Team02-TheDJs.git'
+            }
+        }
+
+        stage('Load Config') {
+            steps {
+                script {
+                    // Read the mounted .env file and extract S3_BUCKET and
+                    // AWS_REGION into the Groovy env map. Uses substring/indexOf
+                    // because Jenkins sandbox blocks array indexing (getAt, putAt).
+                    def content = readFile(env.ENV_FILE).trim()
+                    content.split('\n').each { line ->
+                        if (line && !line.startsWith('#') && line.contains('=')) {
+                            def key = line.substring(0, line.indexOf('='))
+                            def val = line.substring(line.indexOf('=') + 1)
+                            if (key == 'S3_BUCKET') { env.S3_BUCKET = val }
+                            if (key == 'AWS_REGION') { env.AWS_REGION = val }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                dir('spring-todo-backend') {
+                    // chmod +x: git does not preserve execute bit on Windows clones
+                    sh 'chmod +x gradlew'
+                    // --no-daemon: prevent background Gradle process on t3.small
+                    // -Xmx512m: cap JVM heap to prevent OOM
+                    sh './gradlew bootJar -x test --no-daemon -Dorg.gradle.jvmargs=-Xmx512m'
+                }
+            }
+        }
+
+        stage('Test Backend') {
+            steps {
+                dir('spring-todo-backend') {
+                    // Run unit + integration tests only (service, security, rest)
+                    // Cucumber/E2E excluded (no browser on the server)
+                    sh './gradlew test --tests "com.revature.todomanagement.service.*" --tests "com.revature.todomanagement.security.*" --tests "com.revature.todomanagement.rest.*" --no-daemon -Dorg.gradle.jvmargs=-Xmx512m'
+                }
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                dir('angular-todo-frontend') {
+                    // npm ci: install exact lockfile versions (deterministic)
+                    sh 'npm ci'
+                    // --configuration=production: AOT compilation + tree-shaking
+                    // Output goes to dist/angular-todo-frontend/browser/
+                    // Includes public/config.json with apiUrl:"" (empty for local)
+                    sh 'npm run build -- --configuration=production'
+                }
+            }
+        }
+
+        stage('Deploy Backend') {
+            steps {
+                // Build Docker image from the backend Dockerfile
+                sh "docker build -t ${BACKEND_IMAGE}:latest ./spring-todo-backend"
+                // Stop + remove old container (|| true so it doesn't fail if missing)
+                sh "docker stop ${BACKEND_IMAGE} || true"
+                sh "docker rm ${BACKEND_IMAGE} || true"
+                // Start new container with .env secrets and persistent SQLite volume
+                sh """
+                    docker run -d --name ${BACKEND_IMAGE} \\
+                        -p 8080:8080 \\
+                        --env-file ${ENV_FILE} \\
+                        -v todo-data:/app/data \\
+                        --restart unless-stopped \\
+                        ${BACKEND_IMAGE}:latest
+                """
+            }
+        }
+
+        stage('Deploy Frontend to S3') {
+            steps {
+                sh """
+                    # --- Extract AWS credentials and IP from the mounted .env file ---
+                    # Using 'set -a' automatically exports all variables sourced from the file.
+                    # This is much safer than grep/cut because it correctly handles AWS secret
+                    # keys that contain '=' characters and strips quotes.
+                    set -a
+                    . ${ENV_FILE}
+                    set +a
+
+                    # Overwrite config.json IN THE BUILD OUTPUT (not source code)
+                    # with the EC2 Elastic IP from .env. The source repo ships
+                    # config.json with apiUrl:"" (empty) for local Docker dev.
+                    echo '{"apiUrl":"http://'\${EC2_PUBLIC_IP}':8080"}' > angular-todo-frontend/dist/angular-todo-frontend/browser/config.json
+
+                    # Upload to S3. --delete removes stale files (old JS chunks)
+                    # that no longer exist in the local dist/ directory.
+                    aws s3 sync angular-todo-frontend/dist/angular-todo-frontend/browser/ s3://\${S3_BUCKET}/ --delete --region \${AWS_REGION}
+                """
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo 'Pipeline failed. No deployment made.'
+        }
+        success {
+            echo 'Pipeline succeeded. Backend restarted, frontend synced to S3.'
+        }
+    }
+}
