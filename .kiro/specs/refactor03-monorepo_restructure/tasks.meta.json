@@ -1,0 +1,384 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Record content-hash snapshot of all tracked files": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727178169
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727190788
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727326280
+      }
+    ],
+    "2.1 Create `server/` and git mv each manifest item": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727178723
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727329792
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727463696
+      }
+    ],
+    "2.2 Audit intra-project path references from the new location": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727179284
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727468989
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727576758
+      }
+    ],
+    "3.1 Point `test.yml` Gradle steps at `server/`": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727179652
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727470620
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727578177
+      }
+    ],
+    "4.1 Update the Linux/macOS platform build jobs": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727179838
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727471773
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727579700
+      }
+    ],
+    "4.2 Update the Windows platform build job": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727180038
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727473131
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727580541
+      }
+    ],
+    "4.3 Confirm the gated release job needs no path edits": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727180239
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727585205
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728323839
+      }
+    ],
+    "5. Checkpoint - Verify workflow edits are internally consistent": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727180632
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728903019
+      }
+    ],
+    "6.1 Run build and test from `server/`": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727180819
+      },
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727586281
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728324806
+      }
+    ],
+    "6.2 Run jpackage and verify the bundled runtime java": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727181005
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728335406
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728505690
+      }
+    ],
+    "6.3 Run clean from `server/`": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727181219
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728513693
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728576575
+      }
+    ],
+    "6.4 Property test - Relocation completeness": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727181746
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728336598
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728506599
+      }
+    ],
+    "6.5 Property test - Content preservation": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727182155
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728338015
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728508078
+      }
+    ],
+    "6.6 Property test - Root closed set with no Gradle stragglers": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727182352
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728339353
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728509421
+      }
+    ],
+    "7.1 Confirm bundle exposes the runnable executable": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727182603
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728596253
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728805644
+      }
+    ],
+    "7.2 Property test - Bundle layout preservation": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727182848
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728812049
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728891472
+      }
+    ],
+    "7.3 Property test - Artifact filename preservation": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727183009
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728597560
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728801488
+      }
+    ],
+    "7.4 Property test - Download URL preservation": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727183317
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728598990
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728802832
+      }
+    ],
+    "8.1 Verify docker build and run.sh from `server/`": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727183419
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728600381
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728804269
+      }
+    ],
+    "9. Final checkpoint - Ensure all verification passes": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727183534
+      },
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728907904
+      }
+    ],
+    "1. Capture pre-move baseline for content preservation": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727326514
+      }
+    ],
+    "2. Relocate the Gradle project into `server/`": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727577500
+      }
+    ],
+    "3. Edit the CI test workflow for the new paths": [
+      {
+        "executionId": "72c51a81-f169-4fb0-b410-1bf3e637c2cc",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790727578715
+      }
+    ],
+    "4. Edit the CI release workflow for the new paths": [
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728324098
+      }
+    ],
+    "6. Verify the Gradle build cycle from `server/`": [
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728576969
+      }
+    ],
+    "8. Verify Docker and helper script resolution from `server/`": [
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728804630
+      }
+    ],
+    "7. Verify the bundle layout and OCI compatibility": [
+      {
+        "executionId": "fff88b17-6182-4608-88c4-cefe2dec5c50",
+        "chatSessionId": "sess_ec4edcfc-7219-412a-b7fc-618c13b807c2",
+        "timestamp": 1790728891812
+      }
+    ]
+  }
+}

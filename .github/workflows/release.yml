@@ -22,18 +22,19 @@ jobs:
           architecture: x64
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Zip)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           Compress-Archive -Path mc-lovers -DestinationPath mc-lovers-windows-x64.zip
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-windows-x64
-          path: app/build/dist/mc-lovers-windows-x64.zip
+          path: server/app/build/dist/mc-lovers-windows-x64.zip
 
   # ------------------------------------------------------------------
   # 2. Build for Ubuntu (x64)
@@ -52,21 +53,22 @@ jobs:
           architecture: x64
       
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Tar)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           tar -czvf mc-lovers-ubuntu-x64.tar.gz mc-lovers
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-ubuntu-x64
-          path: app/build/dist/mc-lovers-ubuntu-x64.tar.gz
+          path: server/app/build/dist/mc-lovers-ubuntu-x64.tar.gz
 
   # ------------------------------------------------------------------
   # 3. Build for Ubuntu (ARM64)
@@ -85,21 +87,22 @@ jobs:
           architecture: aarch64
       
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Tar)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           tar -czvf mc-lovers-ubuntu-arm64.tar.gz mc-lovers
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-ubuntu-arm64
-          path: app/build/dist/mc-lovers-ubuntu-arm64.tar.gz
+          path: server/app/build/dist/mc-lovers-ubuntu-arm64.tar.gz
 
   # ------------------------------------------------------------------
   # 4. Build for MacOS (x64 / Intel)
@@ -118,21 +121,22 @@ jobs:
           architecture: x64
       
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Zip)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           zip -r mc-lovers-macos-x64.zip mc-lovers.app
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-macos-x64
-          path: app/build/dist/mc-lovers-macos-x64.zip
+          path: server/app/build/dist/mc-lovers-macos-x64.zip
 
   # ------------------------------------------------------------------
   # 5. Build for MacOS (ARM64 / Apple Silicon)
@@ -151,21 +155,22 @@ jobs:
           architecture: aarch64
       
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Zip)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           zip -r mc-lovers-macos-arm64.zip mc-lovers.app
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-macos-arm64
-          path: app/build/dist/mc-lovers-macos-arm64.zip
+          path: server/app/build/dist/mc-lovers-macos-arm64.zip
 
   # ------------------------------------------------------------------
   # 6. Build for Oracle Linux (x64)
@@ -183,21 +188,22 @@ jobs:
           dnf install -y java-21-openjdk-devel java-21-openjdk-jmods tar gzip binutils findutils
 
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Tar)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           tar -czvf mc-lovers-oracle-linux-x64.tar.gz mc-lovers
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-oracle-linux-x64
-          path: app/build/dist/mc-lovers-oracle-linux-x64.tar.gz
+          path: server/app/build/dist/mc-lovers-oracle-linux-x64.tar.gz
 
   # ------------------------------------------------------------------
   # 7. Build for Oracle Linux (ARM64)
@@ -215,21 +221,22 @@ jobs:
           dnf install -y java-21-openjdk-devel java-21-openjdk-jmods tar gzip binutils findutils
 
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Build with JPackage
+        working-directory: server
         run: ./gradlew jpackage
 
       - name: Archive Bundle (Tar)
         run: |
-          cd app/build/dist
+          cd server/app/build/dist
           tar -czvf mc-lovers-oracle-linux-arm64.tar.gz mc-lovers
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mc-lovers-oracle-linux-arm64
-          path: app/build/dist/mc-lovers-oracle-linux-arm64.tar.gz
+          path: server/app/build/dist/mc-lovers-oracle-linux-arm64.tar.gz
 
   # ------------------------------------------------------------------
   # 8. Create GitHub Release

@@ -1,6 +1,5 @@
 here is what I did in the oci session
 
-
 ```sh
 
 
@@ -76,7 +75,7 @@ htop # to monitor hardware usages (including Swap File)
 
 
 # ##### HARD RESET
-rm -rf mc-lovers*
+rm -rf mc-lovers* # removes binary distro and zip files only, not minecraft artifacts (mclover*)
 # 1. Download your pre-built bundle from GitHub
 wget https://github.com/YundaeLeeSong/bck-ydjs02-mc_lovers/releases/latest/download/mc-lovers-ubuntu-arm64.tar.gz
 # wget https://github.com/YundaeLeeSong/bck-ydjs02-mc_lovers/releases/download/v2.0.1/mc-lovers-ubuntu-arm64.tar.gz

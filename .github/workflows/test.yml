@@ -20,7 +20,8 @@ jobs:
           distribution: 'temurin'
       
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x server/gradlew
 
       - name: Run Tests
+        working-directory: server
         run: ./gradlew test
