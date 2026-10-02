@@ -97,10 +97,7 @@ jobs:
                       // sshagent loads the deploy private key into an ssh-agent for
                       // the duration of the block; the key never lands on disk.
                       sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
-                          sh """
-                              ssh -o StrictHostKeyChecking=accept-new \\\\
-                                  ${MC_HOST} \'~/deploy/mc-deploy.sh --deploy\'
-                          """
+                          sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --deploy'"
                       }
                   }
               }
@@ -158,10 +155,7 @@ jobs:
               stage(\'Reboot Minecraft server\') {
                   steps {
                       sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
-                          sh """
-                              ssh -o StrictHostKeyChecking=accept-new \\\\
-                                  ${MC_HOST} \'~/deploy/mc-deploy.sh --reboot\'
-                          """
+                          sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
                       }
                   }
               }
