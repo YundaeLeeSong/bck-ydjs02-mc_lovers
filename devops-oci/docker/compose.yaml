@@ -1,0 +1,71 @@
+# Compose orchestration for the OCI ARM A1 VM (refactor05-oci_jenkins_scripted_setup).
+#
+# Two containers run beside the host-level `screen` session `mc` (the Minecraft server,
+# which is NOT containerized). Neither container publishes or proxies the Minecraft ports
+# 25565/19132 (Requirement 7.3).
+#
+#   - jenkins: custom image built from devops-oci/docker/Dockerfile. Secrets are sourced
+#     from .env (gitignored). The Jenkins web UI is NOT published to the host; all browser
+#     traffic reaches it via the nginx reverse proxy over HTTPS (Requirement 2.8).
+#   - nginx: serves ydjs-hub.me over HTTPS, proxying requests to the jenkins service by
+#     Docker service-name DNS (http://jenkins:8080) on the Compose default bridge network.
+#
+# Secrets: JENKINS_ADMIN_PASSWORD and MC_DEPLOY_PRIVATE_KEY_B64 are read from .env at
+# runtime (Requirement 2.2). Copy .env.example to .env and fill in real values before
+# running docker compose up or rebuild-containers.sh (Requirement 4.1).
+
+services:
+  jenkins:
+    # Build the custom Jenkins image from the Dockerfile in this directory.
+    # Build context is set to the parent devops-oci/ directory so the Dockerfile can
+    # COPY both docker/jenkins.yaml and jenkins/plugins.txt (design: build-context
+    # decision, Requirement 2.1).
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: jenkins
+    restart: unless-stopped
+    # No ports: block -- Jenkins is reachable only within the Compose bridge network
+    # via the nginx reverse proxy. Removing the loopback binding stops direct host
+    # access on 8080 (Requirement 2.8).
+    env_file:
+      # Sources JENKINS_ADMIN_PASSWORD and MC_DEPLOY_PRIVATE_KEY_B64.
+      # Compose fails with a clear error if .env is absent, satisfying Requirement 2.7.
+      - .env
+    environment:
+      # Pin the JVM timezone to UTC so the Deploy_Job cron (0 0 * * *) evaluates
+      # at 00:00 UTC, matching the VM timezone (Etc/UTC). This supplements the
+      # JAVA_OPTS baked into the Dockerfile ENV (Requirement 2.3).
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=UTC"
+    volumes:
+      # Persist Jenkins configuration, jobs, credentials, and plugins across restarts.
+      # Wiped intentionally by `docker compose down --volumes` during a full rebuild.
+      - jenkins_home:/var/jenkins_home
+    extra_hosts:
+      # Resolve the VM host from inside the container for the SSH-back-to-host deploy
+      # path used by Deploy_Job and Reboot_Action (Requirement 2.6).
+      - "host.docker.internal:host-gateway"
+
+  nginx:
+    image: nginx
+    container_name: nginx
+    restart: unless-stopped
+    # Serve the website on the standard HTTP/HTTPS host ports. The host-level nginx
+    # service must be disabled/masked first so these ports are free. Minecraft ports
+    # 25565/19132 are never published here (Requirement 7.3).
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Reuse the existing Let's Encrypt certificates, mounted read-only.
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      # Updated site config: proxies to http://jenkins:8080 via Docker service-name
+      # DNS on the Compose bridge network (design: service-name DNS decision).
+      - ../nginx/ydjs-hub.me.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      # Resolves host.docker.internal inside the nginx container for any host-gateway
+      # access needs (Requirement 2.6).
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  jenkins_home:
