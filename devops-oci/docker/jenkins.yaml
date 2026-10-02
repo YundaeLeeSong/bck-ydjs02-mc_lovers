@@ -15,10 +15,6 @@
 # Requirement refs: 1.5, 1.6, 1.8, 1.9, 1.10
 
 jenkins:
-  # Jenkins root URL used in notification emails and reverse-proxy redirects
-  # (Requirement 1.8).
-  rootUrl: "https://ydjs-hub.me/"
-
   # One executor is sufficient for the two thin SSH-wrapper jobs.
   numExecutors: 1
 
@@ -185,3 +181,10 @@ jobs:
           }
         }
       }
+
+# Jenkins root URL — must live under unclassified.location in JCasC 1.55+.
+# Sets the URL used in notification emails and reverse-proxy redirects
+# (Requirement 1.8).
+unclassified:
+  location:
+    url: "https://ydjs-hub.me/"
