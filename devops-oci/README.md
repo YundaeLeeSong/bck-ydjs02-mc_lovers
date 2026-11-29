@@ -1,14 +1,6 @@
 # OCI Automated Deploy: mc-lovers on the ARM A1 VM
 
-The artifacts in this folder automate the deployment and operation of the
-mc-lovers Minecraft server on an Oracle Cloud Infrastructure (**OCI**)
-ARM A1 VM (Ubuntu 24.04.3 LTS, aarch64, 2 vCPU, 11 GiB RAM, timezone
-`Etc/UTC`). A custom Jenkins container drives scheduled daily deploys and
-on-demand reboots by SSHing back to the VM host; a companion nginx container
-terminates HTTPS traffic for `ydjs-hub.me` and reverse-proxies the Jenkins
-UI. The Minecraft server itself is never containerized — it runs as a
-host-level `screen` session named `mc` and is never interrupted by container
-lifecycle events.
+The artifacts in this folder automate the deployment and operation of the mc-lovers Minecraft server on an Oracle Cloud Infrastructure (**OCI**) ARM A1 VM (Ubuntu 24.04.3 LTS, aarch64, 2 vCPU, 11 GiB RAM, timezone `Etc/UTC`). A custom Jenkins container drives scheduled daily deploys and on-demand reboots by SSHing back to the VM host; a companion nginx container terminates HTTPS traffic for `ydjs-hub.me` and reverse-proxies the Jenkins UI. The Minecraft server itself is never containerized — it runs as a host-level `screen` session named `mc` and is never interrupted by container lifecycle events.
 
 ## Architecture
 
@@ -18,41 +10,27 @@ The steady-state layout on the VM is exactly three long-running processes:
 
 - **`mc` screen session** — the Minecraft server, launched as
 
-  `screen -dmS mc ./mc-lovers/bin/mc-lovers` from `/home/ubuntu`. Serves
-  Java Edition on TCP 25565 and Bedrock Edition via Geyser on UDP 19132.
-  Heap is fixed at `-Xms1024M -Xmx1024M` by the launcher.
+  `screen -dmS mc ./mc-lovers/bin/mc-lovers` from `/home/ubuntu`. Serves Java Edition on TCP 25565 and Bedrock Edition via Geyser on UDP 19132. Heap is fixed at `-Xms1024M -Xmx1024M` by the launcher.
 
 - **`jenkins` container** — custom image built from `docker/Dockerfile`,
 
-  extends `jenkins/jenkins:lts-jdk21`. Pre-installs all plugins at build
-  time, skips the setup wizard, and loads its full configuration
-  (admin user, pipeline jobs, Jenkins URL) from a **JCasC**
-  (**J**enkins **C**onfiguration **a**s **C**ode) YAML at startup. No
-  host port is published; the UI is reached only through the nginx proxy.
+  extends `jenkins/jenkins:lts-jdk21`. Pre-installs all plugins at build time, skips the setup wizard, and loads its full configuration (admin user, pipeline jobs, Jenkins URL) from a **JCasC** (**J**enkins **C**onfiguration **a**s **C**ode) YAML at startup. No host port is published; the UI is reached only through the nginx proxy.
 
 - **`nginx` container** — stock `nginx` image, publishes host ports 80 and
 
-  443, terminates TLS using the host's Let's Encrypt certificates (mounted
-  read-only), and reverse-proxies all traffic to the `jenkins` container
-  via Docker service-name DNS (`http://jenkins:8080`).
+  443, terminates TLS using the host's Let's Encrypt certificates (mounted read-only), and reverse-proxies all traffic to the `jenkins` container via Docker service-name DNS (`http://jenkins:8080`).
 
-Both containers use `restart: unless-stopped` and share the Compose default
-bridge network. Neither publishes or proxies Minecraft ports 25565 or 19132.
+Both containers use `restart: unless-stopped` and share the Compose default bridge network. Neither publishes or proxies Minecraft ports 25565 or 19132.
 
 ### Host-binding mechanism
 
-The deploy target is a host `screen` session owned by `ubuntu`, not a
-Docker container. The correct pattern is therefore **SSH-back-to-host**: the
-Jenkins container SSHes to `ubuntu@host.docker.internal` (which resolves to
-the VM's docker0 gateway via `extra_hosts: host.docker.internal:host-gateway`
-in `compose.yaml`) and runs `~/deploy/mc-deploy.sh` on the host directly.
+The deploy target is a host `screen` session owned by `ubuntu`, not a Docker container. The correct pattern is therefore **SSH-back-to-host**: the Jenkins container SSHes to `ubuntu@host.docker.internal` (which resolves to the VM's docker0 gateway via `extra_hosts: host.docker.internal:host-gateway` in `compose.yaml`) and runs `~/deploy/mc-deploy.sh` on the host directly.
 
-The alternative — **DooD** (**D**ocker-**o**utside-**o**f-**D**ocker,
-mounting `/var/run/docker.sock` into Jenkins) — applies when Jenkins manages
-sibling containers. It is used in `devops-aws/` where the deploy target is an
-application container. It does not apply here because there are no sibling
-containers to manage; mounting the socket would add host Docker access with no
-benefit. See the Developer Notes section for a full side-by-side comparison.
+The alternative — **DooD** (**D**ocker-**o**utside-**o**f-**D**ocker, mounting `/var/run/docker.sock` into Jenkins) — applies when Jenkins manages sibling containers. It is used in `devops-aws/` where the deploy target is an application container. It does not apply here because there are no sibling containers to manage; mounting the socket would add host Docker access with no benefit. See the Developer Notes section for a full side-by-side comparison.
+
+`host.docker.internal` is resolved via `/etc/hosts` (injected by Docker's `extra_hosts` mechanism), not DNS. `nslookup host.docker.internal` inside a container returns NXDOMAIN — that is expected and does not affect SSH, which reads `/etc/hosts` first. The docker0 bridge gateway on this VM is `172.17.0.1`; if `host-gateway` mapping is ever unavailable, use `ubuntu@172.17.0.1` directly as a fallback.
+
+Verified on the live VM (non-disruptive, no `mc` session touched): `nc -z host.docker.internal 22` from inside a throwaway `busybox` container succeeds; sshd returns `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.16`.
 
 ### Network and ports
 
@@ -71,18 +49,13 @@ benefit. See the Developer Notes section for a full side-by-side comparison.
 
 #### `mc-deploy.sh`
 
-The single source of truth for deploying and restarting the Minecraft server.
-It runs on the VM host as `ubuntu`, invoked over SSH by the Jenkins pipeline
-jobs. All deploy logic lives here so the Jenkins jobs stay thin and the script
-is independently testable on the host.
+The single source of truth for deploying and restarting the Minecraft server. It runs on the VM host as `ubuntu`, invoked over SSH by the Jenkins pipeline jobs. All deploy logic lives here so the Jenkins jobs stay thin and the script is independently testable on the host.
 
 **`--deploy` algorithm:**
 
 1. Resolve the latest release tag by following the `releases/latest` page
 
-   redirect and parsing the resulting `.../releases/tag/<tag>` URL.
-   (The asset URL no longer carries the tag in its path after a GitHub CDN
-   change; the page redirect is the stable source.)
+   redirect and parsing the resulting `.../releases/tag/<tag>` URL. (The asset URL no longer carries the tag in its path after a GitHub CDN change; the page redirect is the stable source.)
 
 2. Compare the resolved tag against `~/.mc-lovers-deployed-tag`. If they
 
@@ -91,8 +64,7 @@ is independently testable on the host.
 3. Download the release archive to `~/mc-lovers-ubuntu-arm64.tar.gz.tmp`.
 4. Validate: `tar -tzf` must succeed and the listing must contain
 
-   `mc-lovers/bin/mc-lovers`. Abort on any validation failure before the
-   live bundle is touched.
+   `mc-lovers/bin/mc-lovers`. Abort on any validation failure before the live bundle is touched.
 
 5. Extract to `~/mc-lovers.new`.
 6. Gracefully stop `mc`: send `stop` via `screen -X stuff`, wait up to
@@ -109,8 +81,7 @@ is independently testable on the host.
 
 12. On failure: rollback — stop the new server, restore `mc-lovers.prev` to
 
-    `mc-lovers`, relaunch, verify readiness, then exit non-zero. A server is
-    always left running in `mc` after a failed deploy.
+    `mc-lovers`, relaunch, verify readiness, then exit non-zero. A server is always left running in `mc` after a failed deploy.
 
 **`--reboot` algorithm:**
 
@@ -123,40 +94,33 @@ is independently testable on the host.
 
 **Key constants** (defined at the top of the script):
 
-| Variable | Value | Purpose |
-| --- | --- | --- |
-| `SESSION` | `mc` | screen session name |
-| `BUNDLE` | `~/mc-lovers` | live bundle directory |
-| `PREV` | `~/mc-lovers.prev` | rollback copy |
-| `NEW` | `~/mc-lovers.new` | extract staging |
-| `TAG_MARKER` | `~/.mc-lovers-deployed-tag` | deployed version tag |
-| `READY_TIMEOUT` | 120s | readiness poll window |
-| `STOP_TIMEOUT` | 60s | graceful stop window |
+| Variable        | Value                       | Purpose               |
+| --------------- | --------------------------- | --------------------- |
+| `SESSION`       | `mc`                        | screen session name   |
+| `BUNDLE`        | `~/mc-lovers`               | live bundle directory |
+| `PREV`          | `~/mc-lovers.prev`          | rollback copy         |
+| `NEW`           | `~/mc-lovers.new`           | extract staging       |
+| `TAG_MARKER`    | `~/.mc-lovers-deployed-tag` | deployed version tag  |
+| `READY_TIMEOUT` | 120s                        | readiness poll window |
+| `STOP_TIMEOUT`  | 60s                         | graceful stop window  |
 
 #### `provision.sh`
 
-Base provisioning helper for a fresh OCI ARM A1 VM. Run once (or re-run
-safely — every step is guarded). Never touches the running `mc` session.
+Base provisioning helper for a fresh OCI ARM A1 VM. Run once (or re-run safely — every step is guarded). Never touches the running `mc` session.
 
 Steps performed:
 
 1. **Docker Engine + Compose plugin** — installs from Docker's official apt
 
-   repository with the architecture pinned to `arm64` and the codename read
-   from `/etc/os-release`. Skipped if `docker` and `docker compose version`
-   already succeed.
+   repository with the architecture pinned to `arm64` and the codename read from `/etc/os-release`. Skipped if `docker` and `docker compose version` already succeed.
 
 2. **`docker` group** — adds `ubuntu` to the `docker` group via
 
-   `usermod -aG docker ubuntu`. Group membership takes effect on the _next_
-   login; re-login or run `newgrp docker` before using Docker without `sudo`.
+   `usermod -aG docker ubuntu`. Group membership takes effect on the _next_ login; re-login or run `newgrp docker` before using Docker without `sudo`.
 
 3. **Swap file** — creates `/swapfile` (4G) via `fallocate` (falls back to
 
-   `dd`), sets permissions to 600, formats with `mkswap`, activates with
-   `swapon`, appends to `/etc/fstab` for reboot persistence, and writes
-   `vm.swappiness=10` to `/etc/sysctl.d/99-mc-lovers-swappiness.conf`. Each
-   sub-step is guarded against duplication.
+   `dd`), sets permissions to 600, formats with `mkswap`, activates with `swapon`, appends to `/etc/fstab` for reboot persistence, and writes `vm.swappiness=10` to `/etc/sysctl.d/99-mc-lovers-swappiness.conf`. Each sub-step is guarded against duplication.
 
 4. **`~/deploy/` directory** — creates the directory where `mc-deploy.sh`
 
@@ -171,9 +135,7 @@ Usage:
 
 #### `rebuild-containers.sh`
 
-Tears down the Jenkins + nginx Compose stack, rebuilds the custom Jenkins
-image from scratch, and brings the stack back up. Run this after any change
-to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, or `init.groovy.d/` scripts.
+Tears down the Jenkins + nginx Compose stack, rebuilds the custom Jenkins image from scratch, and brings the stack back up. Run this after any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, or `init.groovy.d/` scripts.
 
 Behavior:
 
@@ -198,8 +160,7 @@ Behavior:
 
    (`timeout 30 docker logs -f jenkins 2>&1 || true`) to confirm startup.
 
-Never references `screen`, port 25565, or port 19132. Safe to run while the
-`mc` session is active.
+Never references `screen`, port 25565, or port 19132. Safe to run while the `mc` session is active.
 
 ```bash
 # on the VM, from any directory:
@@ -228,12 +189,9 @@ ENV CASC_JENKINS_CONFIG=/var/jenkins_home/casc_configs/jenkins.yaml
 ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false -Duser.timezone=UTC"
 ```
 
-The build context in `compose.yaml` is set to `devops-oci/` (one level up)
-so the `COPY` instructions can reach both `docker/` and `jenkins/`
-subdirectories without symlinks.
+The build context in `compose.yaml` is set to `devops-oci/` (one level up) so the `COPY` instructions can reach both `docker/` and `jenkins/` subdirectories without symlinks.
 
-No `docker-cli`, no `docker-compose`, no `/var/run/docker.sock` mount. The
-Jenkins container has no Docker access — it only needs SSH to reach the host.
+No `docker-cli`, no `docker-compose`, no `/var/run/docker.sock` mount. The Jenkins container has no Docker access — it only needs SSH to reach the host.
 
 #### `compose.yaml`
 
@@ -245,13 +203,11 @@ Defines the two-container stack. Key design decisions:
 
 - `env_file: .env` sources `JENKINS_ADMIN_PASSWORD` and
 
-  `MC_DEPLOY_PRIVATE_KEY_B64` at runtime from the gitignored secrets file.
-  Compose exits with a clear error if `.env` is absent.
+  `MC_DEPLOY_PRIVATE_KEY_B64` at runtime from the gitignored secrets file. Compose exits with a clear error if `.env` is absent.
 
 - No `ports:` block on `jenkins` — the UI is reachable only through nginx on
 
-  port 443. The `127.0.0.1:8080:8080` loopback binding from refactor04 has
-  been removed.
+  port 443. The `127.0.0.1:8080:8080` loopback binding from refactor04 has been removed.
 
 - `extra_hosts: host.docker.internal:host-gateway` on both services maps the
 
@@ -264,13 +220,11 @@ Defines the two-container stack. Key design decisions:
 - `restart: unless-stopped` on both services.
 - `JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=UTC"`
 
-  pins the controller timezone to UTC so `Deploy_Job`'s `cron('0 0 * * *')`
-  evaluates at 00:00 UTC.
+  pins the controller timezone to UTC so `Deploy_Job`'s `cron('0 0 * * *')` evaluates at 00:00 UTC.
 
 #### `jenkins.yaml`
 
-**JCasC** YAML embedded in the custom Jenkins image at build time. Read by
-the `configuration-as-code` plugin on every startup. Configures:
+**JCasC** YAML embedded in the custom Jenkins image at build time. Read by the `configuration-as-code` plugin on every startup. Configures:
 
 - `numExecutors: 1` — one executor is sufficient for the two thin SSH-wrapper
 
@@ -286,8 +240,7 @@ the `configuration-as-code` plugin on every startup. Configures:
 
 - `unclassified.location.url: https://ydjs-hub.me/` — the Jenkins root URL.
 
-  (Must be under `unclassified.location` in JCasC 1.55+; placing it under
-  `jenkins.rootUrl` causes a startup failure. See Developer Notes.)
+  (Must be under `unclassified.location` in JCasC 1.55+; placing it under `jenkins.rootUrl` causes a startup failure. See Developer Notes.)
 
 - `Deploy_Job` pipeline job via `job-dsl`: `cron('0 0 * * *')` trigger,
 
@@ -297,15 +250,11 @@ the `configuration-as-code` plugin on every startup. Configures:
 
   inlined, `sandbox(true)`.
 
-The SSH deploy credential (`mc-oci-deploy-key`) is **not** defined in this
-YAML. Docker env vars cannot carry literal newlines reliably, so the PEM
-private key is base64-encoded in `.env` and reconstructed by the Groovy init
-script below.
+The SSH deploy credential (`mc-oci-deploy-key`) is **not** defined in this YAML. Docker env vars cannot carry literal newlines reliably, so the PEM private key is base64-encoded in `.env` and reconstructed by the Groovy init script below.
 
 #### `init.groovy.d/add-deploy-credential.groovy`
 
-Groovy init script embedded in the custom Jenkins image. Runs on every
-Jenkins startup from `$JENKINS_HOME/init.groovy.d/`.
+Groovy init script embedded in the custom Jenkins image. Runs on every Jenkins startup from `$JENKINS_HOME/init.groovy.d/`.
 
 Behavior:
 
@@ -321,8 +270,7 @@ Behavior:
 
 5. If not present: creates a `BasicSSHUserPrivateKey` credential with
 
-   ID `mc-oci-deploy-key`, username `ubuntu`, and the decoded PEM key,
-   and adds it to the global domain.
+   ID `mc-oci-deploy-key`, username `ubuntu`, and the decoded PEM key, and adds it to the global domain.
 
 6. The entire script is wrapped in `try/catch`; a failure logs a warning
 
@@ -330,8 +278,7 @@ Behavior:
 
 #### `.env.example`
 
-Committed template for the gitignored `docker/.env` secrets file. Copy to
-`.env` and fill in real values before running `rebuild-containers.sh`.
+Committed template for the gitignored `docker/.env` secrets file. Copy to `.env` and fill in real values before running `rebuild-containers.sh`.
 
 ```bash
 # JENKINS_ADMIN_PASSWORD - password for the Jenkins admin account (JCasC).
@@ -349,12 +296,9 @@ MC_DEPLOY_PRIVATE_KEY_B64=<base64-encoded-private-key-here>
 
 #### `ydjs-hub.me.conf`
 
-Nginx site configuration, mounted read-only into the `nginx` container as
-`/etc/nginx/conf.d/default.conf`. Adapted from the host's pre-existing
-`/etc/nginx/sites-available/default`.
+Nginx site configuration, mounted read-only into the `nginx` container as `/etc/nginx/conf.d/default.conf`. Adapted from the host's pre-existing `/etc/nginx/sites-available/default`.
 
-The `443 ssl` server block `location /` proxies all traffic to the Jenkins
-container:
+The `443 ssl` server block `location /` proxies all traffic to the Jenkins container:
 
 ```nginx
 proxy_pass         http://jenkins:8080;
@@ -366,27 +310,17 @@ proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
 proxy_set_header   X-Forwarded-Proto https;
 ```
 
-`proxy_redirect` rewrites Jenkins-generated redirect responses so the client
-receives `https://ydjs-hub.me/` URLs rather than internal `http://jenkins:8080/`
-ones. `X-Forwarded-Proto https` prevents Jenkins from generating plain-HTTP
-redirect loops when it sees itself behind a proxy.
+`proxy_redirect` rewrites Jenkins-generated redirect responses so the client receives `https://ydjs-hub.me/` URLs rather than internal `http://jenkins:8080/` ones. `X-Forwarded-Proto https` prevents Jenkins from generating plain-HTTP redirect loops when it sees itself behind a proxy.
 
-The `server_name ydjs-hub.me www.ydjs-hub.me`, TLS certificate paths
-(`/etc/letsencrypt/live/ydjs-hub.me/`), and 80-to-443 redirect block are
-preserved from the host's Certbot-managed configuration.
+The `server_name ydjs-hub.me www.ydjs-hub.me`, TLS certificate paths (`/etc/letsencrypt/live/ydjs-hub.me/`), and 80-to-443 redirect block are preserved from the host's Certbot-managed configuration.
 
-> [!NOTE]
-> As of refactor05, `ydjs-hub.me` serves the Jenkins UI. The previous
-> `proxy_pass http://host.docker.internal:5000` website upstream has been
-> replaced. Restoring the website requires either a separate nginx location
-> block or a future container at port 5000.
+> [!NOTE] As of refactor05, `ydjs-hub.me` serves the Jenkins UI. The previous `proxy_pass http://host.docker.internal:5000` website upstream has been replaced. Restoring the website requires either a separate nginx location block or a future container at port 5000.
 
 ### `jenkins/` — CI pipeline jobs
 
 #### `plugins.txt`
 
-Seven plugins pre-installed at image build time by `jenkins-plugin-cli`.
-Dependencies are resolved automatically.
+Seven plugins pre-installed at image build time by `jenkins-plugin-cli`. Dependencies are resolved automatically.
 
 | Plugin ID | Purpose |
 | --- | --- |
@@ -400,27 +334,20 @@ Dependencies are resolved automatically.
 
 #### `Deploy_Job.Jenkinsfile`
 
-Standalone reference copy of the `Deploy_Job` pipeline script. The
-authoritative version is inlined in `docker/jenkins.yaml` and loaded by
-JCasC; this file serves as a readable, diffable source of record.
+Standalone reference copy of the `Deploy_Job` pipeline script. The authoritative version is inlined in `docker/jenkins.yaml` and loaded by JCasC; this file serves as a readable, diffable source of record.
 
-The job fires daily at `cron('0 0 * * *')` UTC (UTC guaranteed by
-`JAVA_OPTS=-Duser.timezone=UTC`), loads the `mc-oci-deploy-key` credential
-into an ssh-agent, and runs:
+The job fires daily at `cron('0 0 * * *')` UTC (UTC guaranteed by `JAVA_OPTS=-Duser.timezone=UTC`), loads the `mc-oci-deploy-key` credential into an ssh-agent, and runs:
 
 ```bash
 ssh -o StrictHostKeyChecking=accept-new ubuntu@host.docker.internal \
     '~/deploy/mc-deploy.sh --deploy'
 ```
 
-`StrictHostKeyChecking=accept-new` trusts the host key on the first
-connection and pins it, so the job is never blocked by an interactive prompt.
-`disableConcurrentBuilds()` prevents overlapping deploy runs.
+`StrictHostKeyChecking=accept-new` trusts the host key on the first connection and pins it, so the job is never blocked by an interactive prompt. `disableConcurrentBuilds()` prevents overlapping deploy runs.
 
 #### `Reboot_Action.Jenkinsfile`
 
-Standalone reference copy of the `Reboot_Action` pipeline script, inlined in
-`jenkins.yaml` for JCasC.
+Standalone reference copy of the `Reboot_Action` pipeline script, inlined in `jenkins.yaml` for JCasC.
 
 Manually triggered from the Jenkins UI (no `triggers` block). Runs:
 
@@ -429,14 +356,9 @@ ssh -o StrictHostKeyChecking=accept-new ubuntu@host.docker.internal \
     '~/deploy/mc-deploy.sh --reboot'
 ```
 
-Same credential and host-binding as `Deploy_Job`. `disableConcurrentBuilds()`
-prevents overlapping reboot runs.
+Same credential and host-binding as `Deploy_Job`. `disableConcurrentBuilds()` prevents overlapping reboot runs.
 
-> [!NOTE]
-> The Jenkinsfile sources in `jenkins/` use a multi-line `sh """..."""` with
-> a backslash continuation for readability. The JCasC-inlined versions in
-> `jenkins.yaml` use single-line `sh "..."` to avoid multi-layer escaping
-> issues. See Developer Notes for the full explanation.
+> [!NOTE] The Jenkinsfile sources in `jenkins/` use a multi-line `sh """..."""` with a backslash continuation for readability. The JCasC-inlined versions in `jenkins.yaml` use single-line `sh "..."` to avoid multi-layer escaping issues. See Developer Notes for the full explanation.
 
 ## How the pieces connect
 
@@ -444,13 +366,11 @@ The startup and operation sequence proceeds as follows.
 
 1. `scripts/provision.sh` prepares the host: Docker Engine and the Compose
 
-   plugin, the `ubuntu` docker group membership, a 4G `/swapfile` with
-   `vm.swappiness=10`, and `~/deploy/`. It never touches the live `mc` session.
+   plugin, the `ubuntu` docker group membership, a 4G `/swapfile` with `vm.swappiness=10`, and `~/deploy/`. It never touches the live `mc` session.
 
 2. `scripts/mc-deploy.sh` is copied to `~/deploy/mc-deploy.sh` and made
 
-   executable. All deploy and reboot logic lives here; the Jenkins jobs are
-   thin SSH wrappers that call this script with a flag.
+   executable. All deploy and reboot logic lives here; the Jenkins jobs are thin SSH wrappers that call this script with a flag.
 
 3. The SSH deploy keypair (`mc-oci-deploy`) is created on the VM:
 
@@ -459,9 +379,7 @@ The startup and operation sequence proceeds as follows.
    cat ~/.ssh/mc-oci-deploy.pub >> ~/.ssh/authorized_keys
    ```
 
-   The public key grants SSH access from inside the Jenkins container back to
-   the host as `ubuntu`. The private key is base64-encoded and placed in
-   `docker/.env` as `MC_DEPLOY_PRIVATE_KEY_B64`.
+   The public key grants SSH access from inside the Jenkins container back to the host as `ubuntu`. The private key is base64-encoded and placed in `docker/.env` as `MC_DEPLOY_PRIVATE_KEY_B64`.
 
 4. `docker/.env` is created from `.env.example` on the VM (never committed):
 
@@ -472,29 +390,19 @@ The startup and operation sequence proceeds as follows.
 
 5. `scripts/rebuild-containers.sh` performs the full container lifecycle:
 
-   tears down the stack, rebuilds the custom Jenkins image (which bakes in
-   `plugins.txt`, `jenkins.yaml`, and `init.groovy.d/`), and starts the stack.
-   On first startup, JCasC creates the admin user and both pipeline jobs;
-   the Groovy init script creates the `mc-oci-deploy-key` SSH credential.
+   tears down the stack, rebuilds the custom Jenkins image (which bakes in `plugins.txt`, `jenkins.yaml`, and `init.groovy.d/`), and starts the stack. On first startup, JCasC creates the admin user and both pipeline jobs; the Groovy init script creates the `mc-oci-deploy-key` SSH credential.
 
 6. **Daily at 00:00 UTC**, `Deploy_Job` fires: Jenkins SSHes to
 
-   `ubuntu@host.docker.internal` and runs `mc-deploy.sh --deploy`. If the
-   latest GitHub release tag matches the deployed tag, the server is left
-   running unchanged. If a new tag is found, the new bundle is downloaded,
-   validated, swapped in, and the server is restarted with readiness
-   verification. Failed deploys roll back to the previous bundle automatically.
+   `ubuntu@host.docker.internal` and runs `mc-deploy.sh --deploy`. If the latest GitHub release tag matches the deployed tag, the server is left running unchanged. If a new tag is found, the new bundle is downloaded, validated, swapped in, and the server is restarted with readiness verification. Failed deploys roll back to the previous bundle automatically.
 
 7. **On demand**, an operator triggers `Reboot_Action` from
 
-   `https://ydjs-hub.me/`: Jenkins SSHes to the host and runs
-   `mc-deploy.sh --reboot`, which gracefully stops and relaunches the current
-   bundle without downloading anything.
+   `https://ydjs-hub.me/`: Jenkins SSHes to the host and runs `mc-deploy.sh --reboot`, which gracefully stops and relaunches the current bundle without downloading anything.
 
 8. The `nginx` container terminates HTTPS at port 443 and reverse-proxies all
 
-   traffic to the `jenkins` container on the Docker bridge network at
-   `http://jenkins:8080`. No host port is published for Jenkins directly.
+   traffic to the `jenkins` container on the Docker bridge network at `http://jenkins:8080`. No host port is published for Jenkins directly.
 
 ## Secrets and credentials
 
@@ -506,15 +414,18 @@ No secrets are committed to the repository. The runtime secrets model is:
 | Deploy private key | `docker/.env` (gitignored), base64-encoded in `MC_DEPLOY_PRIVATE_KEY_B64` | Groovy init script decodes and registers as `mc-oci-deploy-key` |
 | Deploy public key | `~ubuntu/.ssh/authorized_keys` on the VM host | SSH authentication for SSH-back-to-host |
 
-The `jenkins_home` Docker volume, the `~/.mc-lovers-deployed-tag` marker,
-and the downloaded release archive are runtime state generated on the VM and
-are not committed.
+The `jenkins_home` Docker volume, the `~/.mc-lovers-deployed-tag` marker, and the downloaded release archive are runtime state generated on the VM and are not committed.
 
 > [!NOTE]
-> `ssh-copy-id` always fails on this VM because the VM enforces public-key
-> authentication only — there is no password fallback for `ssh-copy-id` to
-> use. Always append the public key directly:
-> `cat ~/.ssh/mc-oci-deploy.pub >> ~/.ssh/authorized_keys`
+> `ssh-copy-id` always fails on this VM — the VM enforces public-key authentication only, so `ssh-copy-id` has no password fallback. Always append the public key directly: `cat ~/.ssh/mc-oci-deploy.pub >> ~/.ssh/authorized_keys`
+
+The deploy key can be optionally restricted in `authorized_keys` so it may only be used to run the deploy script and only from the Docker bridge network. Add the following prefix on the same line as the key material (replace `AAAA...` with the actual public key):
+
+```text
+command="~/deploy/mc-deploy.sh ${SSH_ORIGINAL_COMMAND#* }",from="172.17.0.0/16",no-agent-forwarding,no-port-forwarding,no-x11-forwarding,no-pty ssh-ed25519 AAAA... mc-oci-deploy
+```
+
+`from="172.17.0.0/16"` limits use to the docker bridge subnet. `command=` forces the deploy script; Jenkins passes only the flag (`--deploy` or `--reboot`) and the forced command runs the script with it. Keep the existing operator SSH key on a separate, unrestricted `authorized_keys` line.
 
 ## Operator runbook
 
@@ -534,10 +445,28 @@ ssh -i ~/.ssh/<your-key> ubuntu@150.136.126.93 'bash ~/provision.sh'
 docker run --rm hello-world
 ```
 
+After provisioning, create the SSH deploy keypair and install the public key:
+
+```bash
+# Generate (run on the VM)
+ssh-keygen -t ed25519 -C "mc-oci-deploy" -f ~/.ssh/mc-oci-deploy -N ""
+
+# Install the public key (direct append; ssh-copy-id does not work on this VM)
+cat ~/.ssh/mc-oci-deploy.pub >> ~/.ssh/authorized_keys
+
+# Optional: restrict the key to the deploy script and docker bridge only.
+# Edit ~/.ssh/authorized_keys and prefix the mc-oci-deploy line:
+# command="~/deploy/mc-deploy.sh ${SSH_ORIGINAL_COMMAND#* }",from="172.17.0.0/16",no-agent-forwarding,no-port-forwarding,no-x11-forwarding,no-pty
+# (see Secrets and credentials section for the full line format)
+
+# Encode the private key for docker/.env
+base64 -w0 ~/.ssh/mc-oci-deploy
+# Paste the output as MC_DEPLOY_PRIVATE_KEY_B64 in docker/.env
+```
+
 ### Deploying or rebuilding the container stack
 
-After any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`,
-`init.groovy.d/`, `compose.yaml`, or `ydjs-hub.me.conf`:
+After any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, `init.groovy.d/`, `compose.yaml`, or `ydjs-hub.me.conf`:
 
 ```bash
 # 1. Transfer updated files from the repo to the VM
@@ -555,9 +484,7 @@ ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
     ubuntu@150.136.126.93 '~/devops-oci/scripts/rebuild-containers.sh'
 ```
 
-The rebuild wipes `jenkins_home` and recreates it from JCasC. All manual UI
-changes to jobs or credentials are lost on rebuild — make them in
-`jenkins.yaml` instead.
+The rebuild wipes `jenkins_home` and recreates it from JCasC. All manual UI changes to jobs or credentials are lost on rebuild — make them in `jenkins.yaml` instead.
 
 ### Firewall and TLS setup
 
@@ -575,8 +502,7 @@ sudo apt install iptables-persistent -y
 sudo netfilter-persistent save
 ```
 
-TLS certificates are managed by Certbot. The certificates auto-renew via a
-systemd timer installed by Certbot. To issue or renew manually:
+TLS certificates are managed by Certbot. The certificates auto-renew via a systemd timer installed by Certbot. To issue or renew manually:
 
 ```bash
 sudo certbot --nginx -d ydjs-hub.me -d www.ydjs-hub.me
@@ -653,21 +579,11 @@ curl -sI -u admin:<password> https://ydjs-hub.me/api/json
 
 ### SSH-back-to-host vs Docker-outside-of-Docker
 
-Two distinct Jenkins deployment patterns are used across this project. The
-choice depends on what Jenkins's deploy target is.
+Two distinct Jenkins deployment patterns are used across this project. The choice depends on what Jenkins's deploy target is.
 
-**DooD** mounts `/var/run/docker.sock` from the host into the Jenkins
-container, giving Jenkins full control of the host Docker daemon. Used in
-`devops-aws/` where the deploy target is a sibling application container —
-Jenkins issues `docker build`, `docker stop`, and `docker run` as host-level
-operations. This requires `docker-cli` (and optionally `docker-compose`)
-installed inside the Jenkins image; mounting the socket alone is not enough.
+**DooD** mounts `/var/run/docker.sock` from the host into the Jenkins container, giving Jenkins full control of the host Docker daemon. Used in `devops-aws/` where the deploy target is a sibling application container — Jenkins issues `docker build`, `docker stop`, and `docker run` as host-level operations. This requires `docker-cli` (and optionally `docker-compose`) installed inside the Jenkins image; mounting the socket alone is not enough.
 
-**SSH-back-to-host** (this folder) requires no socket mount and no
-Docker tooling in the Jenkins image. The Jenkins container SSHes to the host
-user and runs a shell script. It is correct here because the deploy target is
-a host `screen` session, not a container. Privilege is narrower: the deploy
-key can be scoped with `command=` and `from=` in `authorized_keys`.
+**SSH-back-to-host** (this folder) requires no socket mount and no Docker tooling in the Jenkins image. The Jenkins container SSHes to the host user and runs a shell script. It is correct here because the deploy target is a host `screen` session, not a container. Privilege is narrower: the deploy key can be scoped with `command=` and `from=` in `authorized_keys`.
 
 Side-by-side comparison:
 
@@ -684,15 +600,11 @@ Side-by-side comparison:
 | Job/credential config | Manual UI | JCasC YAML + Groovy init script |
 | Host privilege | Full Docker daemon | SSH to one user, script-limited |
 
-If the OCI setup ever needs Jenkins to manage Docker containers (for example,
-to containerize the website upstream), the pattern would evolve to a hybrid:
-add `/var/run/docker.sock` and `docker-cli` back alongside the existing SSH
-path. The Minecraft deploy path would remain SSH-based.
+If the OCI setup ever needs Jenkins to manage Docker containers (for example, to containerize the website upstream), the pattern would evolve to a hybrid: add `/var/run/docker.sock` and `docker-cli` back alongside the existing SSH path. The Minecraft deploy path would remain SSH-based.
 
 ### JCasC rootUrl placement (JCasC 1.55+)
 
-In JCasC plugin version 1.55 and later, `rootUrl` is not a valid attribute
-under the `jenkins:` block. Placing it there produces the startup error:
+In JCasC plugin version 1.55 and later, `rootUrl` is not a valid attribute under the `jenkins:` block. Placing it there produces the startup error:
 
 ```text
 Invalid configuration elements for type: class jenkins.model.Jenkins : rootUrl.
@@ -713,14 +625,7 @@ unclassified:
 
 ### JCasC inlined pipeline escaping
 
-Jenkinsfile content inlined in `jenkins.yaml` passes through three layers of
-processing: YAML block scalar, Job DSL `script('''...''')` single-quoted
-string, and Groovy `sh "..."`. Multi-line `sh """..."""` with a backslash line
-continuation (`\\\\` in the YAML, `\\` in the Groovy string, `\` to the
-shell) does not survive this chain intact. The shell receives a literal
-backslash-space rather than a continuation, so the host argument on the second
-line is treated as a separate bare word, `MC_HOST` expands to empty, and SSH
-reports "hostname contains invalid characters".
+Jenkinsfile content inlined in `jenkins.yaml` passes through three layers of processing: YAML block scalar, Job DSL `script('''...''')` single-quoted string, and Groovy `sh "..."`. Multi-line `sh """..."""` with a backslash line continuation (`\\\\` in the YAML, `\\` in the Groovy string, `\` to the shell) does not survive this chain intact. The shell receives a literal backslash-space rather than a continuation, so the host argument on the second line is treated as a separate bare word, `MC_HOST` expands to empty, and SSH reports "hostname contains invalid characters".
 
 The fix is to place the entire `ssh` command on a single line:
 
@@ -735,29 +640,15 @@ sh """
 sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
 ```
 
-The standalone `jenkins/` Jenkinsfiles use the multi-line form for
-readability — they are never processed by Job DSL, so the escaping is correct
-in that context.
+The standalone `jenkins/` Jenkinsfiles use the multi-line form for readability — they are never processed by Job DSL, so the escaping is correct in that context.
 
 ### Deployment history
 
-**refactor04-oci_scheduled_deploy** established the foundational host
-configuration: installed Docker 29.8.1 and Compose v5.5.1, provisioned 4G
-swap, installed `mc-deploy.sh`, launched the Jenkins and nginx containers
-using the stock `jenkins/jenkins:lts-jdk21` image, and confirmed the
-`--deploy`, `--reboot`, and rollback paths. Jenkins was configured manually
-through the setup wizard (admin user `jaehoonsong`, plugins installed via UI,
-jobs created via UI, deploy credential pasted via UI). nginx reverse-proxied
-to `host.docker.internal:5000` (a website upstream that was not running).
+**refactor04-oci_scheduled_deploy** established the foundational host configuration: installed Docker 29.8.1 and Compose v5.5.1, provisioned 4G swap, installed `mc-deploy.sh`, launched the Jenkins and nginx containers using the stock `jenkins/jenkins:lts-jdk21` image, and confirmed the `--deploy`, `--reboot`, and rollback paths. Jenkins was configured manually through the setup wizard (admin user `jaehoonsong`, plugins installed via UI, jobs created via UI, deploy credential pasted via UI). nginx reverse-proxied to `host.docker.internal:5000` (a website upstream that was not running).
 
-Fixed during refactor04: `resolve_latest_tag` was rewritten after GitHub
-changed the release asset CDN URL to a signed blob that no longer carries the
-tag in its path. The fix parses the `/releases/latest` page redirect instead.
-Backup of the original: `~/deploy/mc-deploy.sh.bak.6_1`.
+Fixed during refactor04: `resolve_latest_tag` was rewritten after GitHub changed the release asset CDN URL to a signed blob that no longer carries the tag in its path. The fix parses the `/releases/latest` page redirect instead. Backup of the original: `~/deploy/mc-deploy.sh.bak.6_1`.
 
-**refactor05-oci_jenkins_scripted_setup** replaced all manual Jenkins
-configuration with code. Changes made (commits `3e325b9`, `399ec84`,
-`c26009c`):
+**refactor05-oci_jenkins_scripted_setup** replaced all manual Jenkins configuration with code. Changes made (commits `3e325b9`, `399ec84`, `c26009c`):
 
 - `plugins.txt` — added `configuration-as-code` and `job-dsl` (7 plugins
 
@@ -782,8 +673,7 @@ configuration with code. Changes made (commits `3e325b9`, `399ec84`,
 - `docker/.env.example` — committed secrets template.
 - `nginx/ydjs-hub.me.conf` — `proxy_pass` changed from
 
-  `host.docker.internal:5000` to `jenkins:8080`; `proxy_redirect`,
-  `proxy_read_timeout 90s`, and `X-Forwarded-Proto https` added.
+  `host.docker.internal:5000` to `jenkins:8080`; `proxy_redirect`, `proxy_read_timeout 90s`, and `X-Forwarded-Proto https` added.
 
 - `scripts/rebuild-containers.sh` — new one-command rebuild script.
 - `.gitignore` — `devops-oci/docker/.env` excluded; negation rules for
@@ -800,14 +690,11 @@ Bugs found and fixed during the live rebuild:
 
   (fix: commit `c26009c`; see the escaping note above).
 
-After refactor05, the Jenkins admin identity changed from `jaehoonsong`
-(manual wizard) to `admin` (JCasC). The admin password is set via
-`JENKINS_ADMIN_PASSWORD` in `docker/.env` on the VM.
+After refactor05, the Jenkins admin identity changed from `jaehoonsong` (manual wizard) to `admin` (JCasC). The admin password is set via `JENKINS_ADMIN_PASSWORD` in `docker/.env` on the VM.
 
 ## Current live state
 
-The following snapshot reflects the state after the refactor05 rebuild and
-the successful Reboot_Action verification run.
+The following snapshot reflects the state after the refactor05 rebuild and the successful Reboot_Action verification run.
 
 ```text
 VM:              ubuntu@150.136.126.93  OCI ARM A1, Ubuntu 24.04.3, aarch64
@@ -831,17 +718,9 @@ jenkins cred:    mc-oci-deploy-key (SSH Username with private key, username: ubu
 
 ## Rollback
 
-**Container stack rollback (to refactor04 state):** revert `compose.yaml` to
-use `image: jenkins/jenkins:lts-jdk21` instead of the `build:` block, restore
-the `127.0.0.1:8080:8080` port binding, revert `nginx/ydjs-hub.me.conf` to
-proxy `host.docker.internal:5000`, and run `rebuild-containers.sh`. The manual
-Jenkins configuration steps from refactor04 (wizard, plugins, credential, jobs)
-would need to be repeated.
+**Container stack rollback (to refactor04 state):** revert `compose.yaml` to use `image: jenkins/jenkins:lts-jdk21` instead of the `build:` block, restore the `127.0.0.1:8080:8080` port binding, revert `nginx/ydjs-hub.me.conf` to proxy `host.docker.internal:5000`, and run `rebuild-containers.sh`. The manual Jenkins configuration steps from refactor04 (wizard, plugins, credential, jobs) would need to be repeated.
 
-**Minecraft deploy rollback:** handled automatically by `mc-deploy.sh` when
-the new bundle fails readiness verification. The previous bundle is restored
-from `~/mc-lovers.prev` and the server is relaunched before the script exits
-non-zero. No operator action is required for in-flight deploy rollbacks.
+**Minecraft deploy rollback:** handled automatically by `mc-deploy.sh` when the new bundle fails readiness verification. The previous bundle is restored from `~/mc-lovers.prev` and the server is relaunched before the script exits non-zero. No operator action is required for in-flight deploy rollbacks.
 
 **Destroying and recreating everything from scratch:**
 
@@ -851,5 +730,4 @@ docker compose -f ~/devops-oci/docker/compose.yaml down --volumes
 ~/devops-oci/scripts/rebuild-containers.sh
 ```
 
-The `mc` screen session and the Minecraft server are fully independent of the
-Compose stack and are not affected by any `docker compose down/up`.
+The `mc` screen session and the Minecraft server are fully independent of the Compose stack and are not affected by any `docker compose down/up`.
