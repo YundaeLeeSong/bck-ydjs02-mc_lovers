@@ -541,6 +541,42 @@ ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
     ubuntu@150.136.126.93 '~/devops-oci/scripts/rebuild-containers.sh'
 ```
 
+### Accessing the Jenkins UI
+
+Jenkins publishes no host port. The `jenkins` container's port 8080 is not bound
+to the VM's network interface (`HostConfig.PortBindings` is `{}`), so
+`http://150.136.126.93:8080` does not work. There are two ways in.
+
+**Option A — HTTPS via nginx (primary path)**
+
+Open `https://ydjs-hub.me/` in a browser. The nginx container terminates TLS and
+reverse-proxies to `jenkins:8080` on the Docker bridge network. Log in with the
+credentials in `docker/.env` on the VM (`admin` / value of `JENKINS_ADMIN_PASSWORD`).
+
+This requires DNS for `ydjs-hub.me` to resolve to `150.136.126.93` and the Let's
+Encrypt certificate to be valid. If either condition fails, use Option B.
+
+**Option B — SSH tunnel to the Docker bridge IP (fallback)**
+
+The Jenkins container's bridge IP is `172.18.0.3` (verify with
+`docker inspect jenkins --format '{{.NetworkSettings.Networks.docker_default.IPAddress}}'`
+on the VM). Forward a local port through SSH directly to that IP:
+
+```bash
+# Run on your laptop, keep the terminal open:
+ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
+    -L 9090:172.18.0.3:8080 \
+    -N ubuntu@150.136.126.93
+```
+
+Then open `http://localhost:9090/` in a browser. The tunnel stays open as long as
+the `ssh` process runs; close it with Ctrl+C when done.
+
+> [!NOTE]
+> If the container is recreated by `rebuild-containers.sh`, its bridge IP may
+> change. Re-run the `docker inspect` command on the VM to get the current IP
+> before opening a new tunnel. Option A (nginx) is unaffected by IP changes.
+
 ### Firewall and TLS setup
 
 The VM uses `iptables` directly (not `ufw`). The _required_ ingress rules:
@@ -704,15 +740,9 @@ flowchart LR
     style mcSession fill:#F0FDFA,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
 ```
 
-`host.docker.internal` is resolved via `/etc/hosts` (injected by Docker's
-`extra_hosts` mechanism), not DNS. `nslookup host.docker.internal` inside a container
-returns NXDOMAIN — that is expected and does not affect SSH, which reads `/etc/hosts`
-first. The docker0 bridge gateway on this VM is `172.17.0.1`; if `host-gateway`
-mapping is ever unavailable, use `ubuntu@172.17.0.1` directly as a fallback.
+`host.docker.internal` is resolved via `/etc/hosts` (injected by Docker's `extra_hosts` mechanism), not DNS. `nslookup host.docker.internal` inside a container returns NXDOMAIN — that is expected and does not affect SSH, which reads `/etc/hosts` first. The docker0 bridge gateway on this VM is `172.17.0.1`; if `host-gateway` mapping is ever unavailable, use `ubuntu@172.17.0.1` directly as a fallback.
 
-Verified on the live VM (non-disruptive, no `mc` session touched):
-`nc -z host.docker.internal 22` from inside a throwaway `busybox` container succeeds;
-sshd returns `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.16`.
+Verified on the live VM (non-disruptive, no `mc` session touched): `nc -z host.docker.internal 22` from inside a throwaway `busybox` container succeeds; sshd returns `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.16`.
 
 Side-by-side comparison:
 
