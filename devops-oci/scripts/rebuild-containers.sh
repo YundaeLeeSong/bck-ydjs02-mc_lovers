@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # rebuild-containers.sh
 #
-# Tears down the Jenkins + nginx Compose stack, rebuilds the custom Jenkins image
-# from scratch, and brings the stack back up. Run this after any change to the
-# Dockerfile, plugins.txt, jenkins.yaml, or init.groovy.d scripts.
+# Tears down the Compose stack (jenkins, nginx-proxy, acme-companion), rebuilds
+# the custom Jenkins image from scratch, and brings the stack back up. Run this
+# when a full clean-slate teardown is intended. To rebuild only Jenkins without
+# wiping TLS certificates, see the note above `docker compose down --volumes`.
 #
 # Requirements: 5.1-5.8
 # Never touches the mc screen session or Minecraft ports 25565/19132 (Req 7.1, 7.2).
@@ -22,8 +23,25 @@ if [ ! -f "${ENV_FILE}" ]; then
     exit 1
 fi
 
-# Tear down all containers and remove the jenkins_home volume so the rebuild
-# starts from a completely clean state (Requirement 5.3).
+# Tear down all containers and remove all named volumes so the rebuild starts
+# from a completely clean state (Requirement 5.3).
+# WARNING: --volumes wipes all named volumes, including certs (TLS certificates
+# written by acme-companion) and acme (acme.sh account and cert state). After a
+# full rebuild, acme-companion re-issues the certificate automatically on startup
+# (takes a few minutes, requires port 80 reachable, and counts against Let's
+# Encrypt rate limits).
+#
+# To rebuild ONLY Jenkins (e.g., after editing Dockerfile, jenkins.yaml, or
+# plugins.txt) while preserving existing TLS certs and acme state:
+#   docker compose -f "${COMPOSE_DIR}/compose.yaml" build --no-cache jenkins
+#   docker compose -f "${COMPOSE_DIR}/compose.yaml" stop jenkins
+#   docker compose -f "${COMPOSE_DIR}/compose.yaml" rm -f jenkins
+#   docker volume rm docker_jenkins_home
+#   docker compose -f "${COMPOSE_DIR}/compose.yaml" up -d jenkins
+#
+# To preserve certs across a full teardown, back up docker_certs and docker_acme
+# before running `down --volumes`, then restore them AFTER `down --volumes` and
+# BEFORE `up -d` (seeding before this script would be wiped by `--volumes`).
 echo "[rebuild] tearing down containers and volumes..."
 docker compose -f "${COMPOSE_DIR}/compose.yaml" down --volumes
 

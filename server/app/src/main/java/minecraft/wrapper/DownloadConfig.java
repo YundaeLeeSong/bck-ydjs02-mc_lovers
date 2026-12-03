@@ -30,6 +30,9 @@ import java.util.regex.PatternSyntaxException;
  */
 public final class DownloadConfig {
 
+    // [Version placeholder] substituted at provision time from plugin.<id>.version.url.
+    public static final String VERSION_PLACEHOLDER = "{version}";          // version token
+
     // [Directory_Name_Config] resolved as <user.home>/<value>.
     private static final String KEY_BASE_DIR_NAME = "base.dir.name";       // base.dir.name
     private static final String KEY_STAGING_DIR_NAME = "staging.dir.name"; // staging.dir.name
@@ -43,25 +46,27 @@ public final class DownloadConfig {
     private final String serverUrl;
     private final Pattern serverPattern;
 
-    // Per-plugin URLs and compiled patterns, keyed by identity.
+    // Per-plugin URLs, optional version-lookup URLs, and compiled patterns.
     private final Map<PluginId, String> pluginUrls;
+    private final Map<PluginId, String> pluginVersionUrls;
     private final Map<PluginId, Pattern> pluginPatterns;
 
     /*
      * [Private constructor]
      *
-     * Instances are created only by load after every value has been validated
-     * and every pattern compiled, so a constructed DownloadConfig is always fully
-     * populated and never carries a missing or blank field.
+     * Instances are created only by load/fromProperties after every value has been
+     * validated and every pattern compiled, so a constructed DownloadConfig is always
+     * fully populated and never carries a missing or blank field.
      */
     private DownloadConfig(String baseDirName, String stagingDirName, String serverUrl,
             Pattern serverPattern, Map<PluginId, String> pluginUrls,
-            Map<PluginId, Pattern> pluginPatterns) {
+            Map<PluginId, String> pluginVersionUrls, Map<PluginId, Pattern> pluginPatterns) {
         this.baseDirName = baseDirName;
         this.stagingDirName = stagingDirName;
         this.serverUrl = serverUrl;
         this.serverPattern = serverPattern;
         this.pluginUrls = pluginUrls;
+        this.pluginVersionUrls = pluginVersionUrls;
         this.pluginPatterns = pluginPatterns;
     }
 
@@ -105,6 +110,24 @@ public final class DownloadConfig {
                     "Download config resource is malformed: " + resourceName, e);
         }
 
+        return fromProperties(props);
+    }
+
+    /**
+     * Builds and validates a {@code DownloadConfig} from an already-parsed {@link Properties}
+     * instance.
+     * <p>
+     * Validates all required directory, server, and plugin keys plus the pairing invariant
+     * between {@link #VERSION_PLACEHOLDER} in {@code plugin.<id>.url} and the companion
+     * {@code plugin.<id>.version.url} key.
+     * </p>
+     *
+     * @param props The parsed properties.
+     * @return A fully populated, validated {@code DownloadConfig}.
+     * @throws ProvisioningException When a required key is absent or blank, a pattern is
+     *                               invalid, or dynamic version-placeholder pairing is broken.
+     */
+    static DownloadConfig fromProperties(Properties props) throws ProvisioningException {
         // [Directory names] validated so App can abort before Phase 0.
         String baseDirName = required(props, KEY_BASE_DIR_NAME);
         String stagingDirName = required(props, KEY_STAGING_DIR_NAME);
@@ -116,18 +139,42 @@ public final class DownloadConfig {
         /*
          * [Plugins]
          *
-         * Each PluginId maps to plugin.<lowercase>.url and plugin.<lowercase>.pattern.
-         * The EnumMap keeps the per-identity lookup compact and ordered.
+         * Each PluginId maps to plugin.<lowercase>.url, an optional
+         * plugin.<lowercase>.version.url (required whenever the URL template
+         * carries {version}), and plugin.<lowercase>.pattern.
          */
         Map<PluginId, String> pluginUrls = new EnumMap<>(PluginId.class);
+        Map<PluginId, String> pluginVersionUrls = new EnumMap<>(PluginId.class);
         Map<PluginId, Pattern> pluginPatterns = new EnumMap<>(PluginId.class);
         for (PluginId id : PluginId.values()) {
-            pluginUrls.put(id, required(props, pluginUrlKey(id)));
+            String urlKey = pluginUrlKey(id);
+            String url = required(props, urlKey);
+            String versionUrlKey = pluginVersionUrlKey(id);
+            String versionUrl = props.getProperty(versionUrlKey);
+            boolean hasPlaceholder = url.contains(VERSION_PLACEHOLDER); // dynamic template
+            boolean hasVersionUrl = versionUrl != null && !versionUrl.isBlank();
+
+            if (hasPlaceholder && !hasVersionUrl) {                     // missing lookup
+                throw new ProvisioningException(
+                        "Download config URL uses " + VERSION_PLACEHOLDER
+                                + " but companion version URL key is missing or blank: "
+                                + versionUrlKey);
+            }
+            if (!hasPlaceholder && hasVersionUrl) {                     // unused lookup
+                throw new ProvisioningException(
+                        "Download config declares " + versionUrlKey + " but " + urlKey
+                                + " does not contain " + VERSION_PLACEHOLDER);
+            }
+            if (hasVersionUrl) {
+                pluginVersionUrls.put(id, versionUrl.trim());           // version lookup
+            }
+
+            pluginUrls.put(id, url);
             pluginPatterns.put(id, compile(props, pluginPatternKey(id)));
         }
 
         return new DownloadConfig(baseDirName, stagingDirName, serverUrl, serverPattern,
-                pluginUrls, pluginPatterns);
+                pluginUrls, pluginVersionUrls, pluginPatterns);
     }
 
     /**
@@ -180,6 +227,20 @@ public final class DownloadConfig {
     }
 
     /**
+     * Returns the optional dynamic version-lookup URL for the given plugin.
+     * <p>
+     * Maps {@code id} to {@code plugin.<lowercase>.version.url}. Returns {@code null}
+     * when the plugin uses a direct static or floating download URL.
+     * </p>
+     *
+     * @param id The plugin identity.
+     * @return The configured version-lookup URL, or {@code null} if not configured.
+     */
+    public String pluginVersionUrl(PluginId id) {
+        return pluginVersionUrls.get(id);
+    }
+
+    /**
      * Returns the compiled recognition pattern for the server jar (key {@code server.pattern}).
      *
      * @return The compiled server recognition pattern.
@@ -204,6 +265,11 @@ public final class DownloadConfig {
     // [URL key] plugin.<lowercase>.url for the given identity.
     private static String pluginUrlKey(PluginId id) {
         return "plugin." + id.name().toLowerCase() + ".url";
+    }
+
+    // [Version URL key] optional plugin.<lowercase>.version.url for dynamic resolution.
+    private static String pluginVersionUrlKey(PluginId id) {
+        return "plugin." + id.name().toLowerCase() + ".version.url";
     }
 
     // [Pattern key] plugin.<lowercase>.pattern for the given identity.

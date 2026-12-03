@@ -96,8 +96,10 @@ jobs:
                   steps {
                       // sshagent loads the deploy private key into an ssh-agent for
                       // the duration of the block; the key never lands on disk.
+                      // Escape MC_HOST with a leading caret so JCasC preserves it
+                      // for Groovy pipeline evaluation instead of resolving it at import.
                       sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
-                          sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --deploy'"
+                          sh "ssh -o StrictHostKeyChecking=accept-new ^${MC_HOST} '~/deploy/mc-deploy.sh --deploy'"
                       }
                   }
               }
@@ -154,8 +156,10 @@ jobs:
           stages {
               stage(\'Reboot Minecraft server\') {
                   steps {
+                      // Escape MC_HOST with a leading caret so JCasC preserves it
+                      // for Groovy pipeline evaluation instead of resolving it at import.
                       sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
-                          sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
+                          sh "ssh -o StrictHostKeyChecking=accept-new ^${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
                       }
                   }
               }

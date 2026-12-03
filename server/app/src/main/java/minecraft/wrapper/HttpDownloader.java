@@ -8,6 +8,7 @@ import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,6 +98,69 @@ public class HttpDownloader implements Downloader {
             "Failed to download artifact from " + url + " after " + MAX_ATTEMPTS + " attempts",
             lastFailure != null ? lastFailure.getPath() : null,
             lastFailure);
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Fetches UTF-8 text from {@code url} with the same three-attempt retry policy
+     * and 30-second timeout used for artifact downloads.
+     * </p>
+     */
+    @Override
+    public String fetchText(String url) throws ProvisioningException {
+        ProvisioningException lastFailure = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                return attemptFetchText(url);                           // text fetch
+            } catch (ProvisioningException e) {
+                lastFailure = e;
+            }
+        }
+        throw new ProvisioningException(
+            "Failed to fetch metadata from " + url + " after " + MAX_ATTEMPTS + " attempts",
+            null,
+            lastFailure);
+    }
+
+    /*
+     * [Metadata text fetch]
+     *
+     * Executes a single GET request expecting a 2xx plain-text body (such as
+     * Hangar's latestrelease endpoint) and returns the trimmed string.
+     */
+    private String attemptFetchText(String url) throws ProvisioningException {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(REQUEST_TIMEOUT)                                     // timeout
+                .GET()
+                .build();
+
+            HttpResponse<String> response =
+                client.send(request, BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            int status = response.statusCode();
+            if (status < 200 || status >= 300) {                              // non-2xx
+                throw new ProvisioningException(
+                    "Metadata fetch failed for " + url + " (status " + status + ")");
+            }
+
+            String body = response.body() != null ? response.body().trim() : "";
+            if (body.isBlank()) {                                             // blank body
+                throw new ProvisioningException(
+                    "Metadata fetch returned blank body for " + url);
+            }
+            return body;
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ProvisioningException(
+                "Metadata fetch failed or timed out for " + url + ": " + e.getMessage(),
+                null,
+                e);
+        }
     }
 
     /**

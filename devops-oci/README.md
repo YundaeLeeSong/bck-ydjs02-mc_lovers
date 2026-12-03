@@ -1,8 +1,8 @@
 # OCI Automated Deploy: mc-lovers on the ARM A1 VM
 
-The artifacts in this folder automate the deployment and operation of the mc-lovers Minecraft server on an **OCI** (**O**racle **C**loud **I**nfrastructure) ARM A1 VM (Ubuntu 24.04.3 LTS, aarch64, 2 vCPU, 11 GiB RAM, timezone `Etc/UTC`). A custom Jenkins container drives scheduled daily deploys and on-demand reboots by SSHing back to the VM host; a companion nginx container terminates HTTPS traffic for `ydjs-hub.me` and reverse-proxies the Jenkins UI. The Minecraft server is never containerized — it runs as a host-level `screen` session named `mc` and is never interrupted by container lifecycle events.
+The artifacts in this folder automate the deployment and operation of the mc-lovers Minecraft server on an **OCI** (**O**racle **C**loud **I**nfrastructure) ARM A1 VM (Ubuntu 24.04.3 LTS, aarch64, 2 vCPU, 11 GiB RAM, timezone `Etc/UTC`). A custom Jenkins container drives scheduled daily deploys and on-demand reboots by SSHing back to the VM host; the `nginx-proxy` and `acme-companion` containers terminate HTTPS traffic for `ydjs-hub.me`, auto-manage Let's Encrypt TLS certificates, and reverse-proxy the Jenkins UI. The Minecraft server is never containerized — it runs as a host-level `screen` session named `mc` and is never interrupted by container lifecycle events.
 
-The document is organized by the **C4 model** abstraction tiers. The System Context section describes what the platform does and who it interacts with. The Container section decomposes it into its three runtime units and their wiring. Each container's internal modules are documented at the Component tier, and configuration artifacts, pipeline scripts, and state models at the Code tier. Operational runbooks and developer notes follow as supplementary appendices.
+The document is organized by the **C4 model** abstraction tiers. The System Context section describes what the platform does and who it interacts with. The Container section decomposes it into its four runtime units and their wiring. Each container's internal modules are documented at the Component tier, and configuration artifacts, pipeline scripts, and state models at the Code tier. Operational runbooks and developer notes follow as supplementary appendices.
 
 ## System Context
 
@@ -15,7 +15,7 @@ flowchart TB
     cron([Jenkins cron])
 
     subgraph platform["OCI Automation Platform"]
-        ociBox[mc-lovers stack\nJenkins + nginx + mc]
+        ociBox[mc-lovers stack\nJenkins + nginx-proxy + acme-companion + mc]
     end
 
     github[[GitHub Releases API]]
@@ -43,15 +43,16 @@ flowchart TB
 | Port | Protocol | Direction | Actor | Purpose |
 | --- | --- | --- | --- | --- |
 | 22 | TCP | inbound | operator, Jenkins container | SSH; operator access and SSH-back-to-host deploy path |
-| 80 | TCP | inbound | browser | HTTP; nginx redirects to 443 |
-| 443 | TCP | inbound | browser, operator | HTTPS; nginx serves Jenkins UI via reverse proxy |
+| 80 | TCP | inbound | browser, Let's Encrypt | HTTP; `nginx-proxy` serves ACME HTTP-01 challenges and redirects other traffic to 443 |
+| 443 | TCP | inbound | browser, operator | HTTPS; `nginx-proxy` serves Jenkins UI via reverse proxy |
 | 25565 | TCP | inbound | players | Minecraft Java Edition |
-| 19132 | UDP | inbound | players | Minecraft Bedrock Edition (Geyser) |
-| 8080 | TCP | internal | nginx → jenkins | Jenkins HTTP; not bound to host, internal bridge only |
+| 19132 | TCP | inbound | players | Minecraft Bedrock Edition (Geyser NetherNet built-in HTTP/WebSocket signaling) |
+| 19132 | UDP | inbound | players | Minecraft Bedrock Edition (Geyser NetherNet WebRTC media) |
+| 8080 | TCP | internal | nginx-proxy → jenkins | Jenkins HTTP; not bound to host, internal bridge only |
 
 ## Container: Runtime Topology
 
-The VM runs exactly three long-running processes side by side. None of them is nested inside another, and none of the containers publishes or proxies the Minecraft ports.
+The VM runs four long-running runtime units side by side (one host `screen` session and three Docker containers). None of them is nested inside another, and none of the containers publishes or proxies the Minecraft ports.
 
 ```mermaid
 flowchart TB
@@ -61,57 +62,63 @@ flowchart TB
 
     subgraph vm["OCI ARM A1 VM — ubuntu@150.136.126.93"]
 
-        subgraph hostLayer["Host infrastructure\nsshd · Docker Engine · iptables · /etc/letsencrypt"]
+        subgraph hostLayer["Host infrastructure\nsshd · Docker Engine · iptables"]
             sshd[sshd\nport 22]
         end
 
         subgraph mcSession["mc screen session"]
-            mc([mc-lovers server\nTCP 25565 · UDP 19132])
+            mc([mc-lovers server\nTCP 25565 · TCP/UDP 19132])
         end
 
         subgraph jenkinsCtr["jenkins container"]
             jenkins[Jenkins\nJCasC + plugins]
         end
 
-        subgraph nginxCtr["nginx container"]
-            nginx[nginx\nports 80/443]
+        subgraph nginxProxyCtr["nginx-proxy container"]
+            nginxProxy[nginx-proxy\nports 80/443]
+        end
+
+        subgraph acmeCtr["acme-companion container"]
+            acme[acme-companion\ncert issuance + renewal]
         end
 
         jenkinsHome[(jenkins_home\nvolume)]
-        tlsCerts[(Let's Encrypt\ncerts :ro)]
+        certsVol[(certs\nnamed volume)]
     end
 
     operator -->|SSH port 22| sshd
-    operator -->|HTTPS port 443| nginx
+    operator -->|HTTPS port 443| nginxProxy
     players -->|TCP 25565| mc
-    players -->|UDP 19132| mc
-    nginx -->|proxy_pass http://jenkins:8080| jenkins
+    players -->|TCP/UDP 19132| mc
+    nginxProxy -->|VIRTUAL_HOST label routing| jenkins
     jenkins -->|ssh ubuntu@host.docker.internal\nmc-deploy.sh --deploy / --reboot| sshd
     sshd -->|exec as ubuntu| mc
     jenkins -.->|HTTPS download| github
     jenkins --- jenkinsHome
-    nginx --- tlsCerts
+    nginxProxy --- certsVol
+    acme --- certsVol
 
     classDef component fill:#EFF6FF,stroke:#4F46E5,stroke-width:1px,color:#111;
     classDef process   fill:#F0FDFA,stroke:#0D9488,stroke-width:1px,color:#111;
     classDef database  fill:#FAF5FF,stroke:#4F46E5,stroke-width:1px,color:#111;
     classDef saas      fill:#F1F5F9,stroke:#64748B,stroke-width:2px,color:#111;
-    class jenkins,nginx component;
+    class jenkins,nginxProxy,acme component;
     class mc,operator,players process;
-    class jenkinsHome,tlsCerts database;
+    class jenkinsHome,certsVol database;
     class github saas;
     style vm fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#111;
     style hostLayer fill:#EFF6FF,stroke:#2563EB,stroke-width:1px,stroke-dasharray:5 5,color:#111;
     style mcSession fill:#F0FDFA,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
     style jenkinsCtr fill:#EFF6FF,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
-    style nginxCtr fill:#EFF6FF,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
+    style nginxProxyCtr fill:#EFF6FF,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
+    style acmeCtr fill:#EFF6FF,stroke:#0D9488,stroke-width:1px,stroke-dasharray:5 5,color:#111;
 ```
 
-Both containers use `restart: unless-stopped` and share the Compose default bridge network. The `jenkins` container deliberately omits the **DooD** (**D**ocker-**o**utside-**o**f-**D**ocker) pattern — no `/var/run/docker.sock` mount, no `docker-cli`. DooD is correct when Jenkins manages sibling containers (see Developer Notes); here the deploy target is a host process, so Jenkins reaches it through SSH only.
+All three containers use `restart: unless-stopped` and share the Compose default bridge network. The `jenkins` container deliberately omits the **DooD** (**D**ocker-**o**utside-**o**f-**D**ocker) pattern — no `/var/run/docker.sock` mount, no `docker-cli`. `nginx-proxy` and `acme-companion` do mount the Docker socket (read-only) for label discovery and certificate management respectively; this is an intentional, narrowly scoped use of the socket distinct from giving Jenkins Docker management authority. DooD is correct when Jenkins manages sibling containers (see Developer Notes); here the deploy target is a host process, so Jenkins reaches it through SSH only.
 
 ### End-to-end operation sequence
 
-The sequence below shows a complete `Deploy_Job` run from cron trigger to verified server readiness, crossing all three containers and the host.
+The sequence below shows a complete `Deploy_Job` run from cron trigger to verified server readiness, crossing the `jenkins` container, the host, and the `mc` screen session.
 
 ```mermaid
 sequenceDiagram
@@ -256,7 +263,7 @@ The four guarded steps are as follows.
 
 ### `jenkins` container
 
-The `jenkins` container is built from a custom image at deploy time. It pre-installs all plugins, skips the setup wizard, and loads its full configuration from a **JCasC** (**J**enkins **C**onfiguration **a**s **C**ode) YAML on every startup. No host port is published; the UI is reachable only through the nginx reverse proxy.
+The `jenkins` container is built from a custom image at deploy time. It pre-installs all plugins, skips the setup wizard, and loads its full configuration from a **JCasC** (**J**enkins **C**onfiguration **a**s **C**ode) YAML on every startup. No host port is published; the UI is reachable only through the `nginx-proxy` reverse proxy.
 
 The diagram below shows how JCasC and the Groovy init script configure Jenkins on first startup, inside the container boundary.
 
@@ -319,15 +326,16 @@ No `docker-cli`, no `/var/run/docker.sock` mount. The container has no Docker ac
 
 #### `compose.yaml`
 
-Defines the two-container stack. Key design decisions:
+Defines the three-container stack. Key design decisions:
 
 - `jenkins` uses `build:` (not `image:`) so the image is always built from the committed `Dockerfile`.
 - `env_file: .env` sources `JENKINS_ADMIN_PASSWORD` and `MC_DEPLOY_PRIVATE_KEY_B64`. Compose exits with a clear error if `.env` is absent.
-- No `ports:` block on `jenkins` — the `127.0.0.1:8080:8080` loopback binding from refactor04 was removed. The UI is only reachable via nginx.
-- `extra_hosts: host.docker.internal:host-gateway` on both services maps the VM's docker0 gateway inside each container for the SSH-back-to-host path.
+- No `ports:` block on `jenkins` — the UI is reachable only through the `nginx-proxy` reverse proxy, which routes `ydjs-hub.me` traffic to `jenkins:8080` via the `VIRTUAL_HOST` and `VIRTUAL_PORT` environment labels on the `jenkins` service.
+- `extra_hosts: host.docker.internal:host-gateway` on the `jenkins` service maps the VM's docker0 gateway inside the container for the SSH-back-to-host path.
 - `jenkins_home` named volume persists Jenkins state across restarts; `docker compose down --volumes` wipes it intentionally during a full rebuild.
-- `restart: unless-stopped` on both services.
+- `restart: unless-stopped` on all three services.
 - `JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=UTC"` pins the controller timezone to UTC so `Deploy_Job`'s `cron('0 0 * * *')` evaluates at 00:00 UTC.
+- `nginx-proxy` and `acme-companion` are added as the two new proxy services. `acme-companion` uses `volumes_from: [nginx-proxy]` to share the `certs`, `vhost`, and `html` named volumes without declaring them twice. The Docker socket is mounted read-only into both proxy containers: `nginx-proxy` reads from `/tmp/docker.sock` (the path its internal `docker-gen` process expects) and `acme-companion` reads from `/var/run/docker.sock` (the path its `acme.sh` integration expects). These paths are distinct by design and must not be swapped. Four new named volumes are declared at the top level: `certs` (TLS certificates), `vhost` (per-vhost nginx overrides), `html` (ACME HTTP-01 challenge webroot), and `acme` (`acme.sh` state). The hand-written `nginx/ydjs-hub.me.conf` is no longer mounted or needed; `nginx-proxy` generates equivalent configuration automatically from the `jenkins` container's labels.
 
 #### `jenkins.yaml` (JCasC)
 
@@ -409,39 +417,23 @@ JENKINS_ADMIN_PASSWORD=changeme
 MC_DEPLOY_PRIVATE_KEY_B64=<base64-encoded-private-key-here>
 ```
 
-### `nginx` container
+### `nginx-proxy` and `acme-companion` containers
 
-Stock `nginx` image, publishes host ports 80 and 443, terminates TLS using the host's Let's Encrypt certificates (mounted read-only from `/etc/letsencrypt`), and reverse-proxies all traffic to the `jenkins` container via Docker service-name DNS.
+`nginx-proxy` (image `nginxproxy/nginx-proxy`) publishes host ports 80 and 443. It watches the Docker daemon via the socket mounted at `/tmp/docker.sock` (read-only) and automatically generates an nginx upstream block for every sibling container that declares a `VIRTUAL_HOST` label. When it detects the `jenkins` container's `VIRTUAL_HOST=ydjs-hub.me` and `VIRTUAL_PORT=8080` labels, it generates a reverse-proxy configuration routing `ydjs-hub.me` traffic to `jenkins:8080` on the Compose bridge network. Proxy headers (`X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Ssl`, `proxy_read_timeout`) are set automatically by the generated configuration; no hand-written nginx config file is needed. TLS certificates are read from the `certs` named volume at `/etc/nginx/certs`. Port 80 handles ACME HTTP-01 challenge traffic at `/.well-known/acme-challenge/` automatically.
 
-#### `ydjs-hub.me.conf`
+`acme-companion` (image `nginxproxy/acme-companion`) shares the `certs`, `vhost`, and `html` volumes with `nginx-proxy` via `volumes_from: [nginx-proxy]`, giving it write access to the certificate store without declaring those volumes again. It mounts the Docker socket at `/var/run/docker.sock` (read-only; note the path differs from the proxy's `/tmp/docker.sock` — this asymmetry is defined by the upstream image configurations). It watches for sibling containers declaring `LETSENCRYPT_HOST` and, when it finds the `jenkins` container's `LETSENCRYPT_HOST=ydjs-hub.me` label, issues a certificate from Let's Encrypt using the ACME HTTP-01 challenge path served by `nginx-proxy`. The certificate is written into the `certs` named volume and an internal renewal loop checks for near-expiry certificates on each pass, renewing them automatically with no host timer or cron expression required. The `acme` named volume persists `acme.sh` state (account key, staging data) across container restarts. `DEFAULT_EMAIL=manual20151276@gmail.com` is the contact address sent to Let's Encrypt at registration.
 
-Nginx site configuration, mounted read-only as `/etc/nginx/conf.d/default.conf`. Adapted from the host's pre-existing `/etc/nginx/sites-available/default`.
-
-The `443 ssl` server block `location /` proxies to the Jenkins container:
-
-```nginx
-proxy_pass         http://jenkins:8080;
-proxy_redirect     http://jenkins:8080/ https://ydjs-hub.me/;
-proxy_read_timeout 90s;
-proxy_set_header   Host              $host;
-proxy_set_header   X-Real-IP         $remote_addr;
-proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-proxy_set_header   X-Forwarded-Proto https;
-```
-
-`proxy_redirect` rewrites Jenkins-generated redirect responses so the client receives `https://ydjs-hub.me/` URLs rather than `http://jenkins:8080/` ones. `X-Forwarded-Proto https` prevents Jenkins from generating plain-HTTP redirect loops when it detects a proxy. The `server_name`, TLS certificate paths, and 80-to-443 redirect block are preserved from Certbot's managed configuration.
-
-> [!NOTE] As of refactor05, `ydjs-hub.me` serves the Jenkins UI. The previous `proxy_pass http://host.docker.internal:5000` website upstream has been replaced. Restoring the website requires either a separate nginx location block or a future container at port 5000.
+> [!NOTE] As of refactor05, `ydjs-hub.me` serves the Jenkins UI. As of refactor06, the reverse proxy and TLS certificate lifecycle move entirely inside the Compose stack. The previous `proxy_pass http://host.docker.internal:5000` website upstream has been replaced. Restoring the website requires either adding a separate container with the appropriate `VIRTUAL_HOST` label or a future nginx-proxy location override in the `vhost` volume.
 
 ### `rebuild-containers.sh` — Stack Lifecycle
 
-Tears down the Jenkins + nginx Compose stack, rebuilds the custom Jenkins image from scratch, and brings the stack back up. Run this after any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, or `init.groovy.d/` scripts.
+Tears down the Compose stack (`jenkins`, `nginx-proxy`, and `acme-companion`), rebuilds the custom Jenkins image from scratch, and brings the stack back up. Use this for a full clean-slate teardown. For Jenkins-only changes (`Dockerfile`, `plugins.txt`, `jenkins.yaml`, or `init.groovy.d/`), prefer the targeted Jenkins-only rebuild in the Operator Runbook so existing TLS certificates in `certs` and `acme` are preserved.
 
 ```mermaid
 flowchart TD
     start([operator invokes rebuild-containers.sh]) --> checkEnv{docker/.env\nexists?}
     checkEnv -->|no| abort[[exit 1\nprint error]]
-    checkEnv -->|yes| down[docker compose down --volumes\nstop containers, wipe jenkins_home]
+    checkEnv -->|yes| down[docker compose down --volumes\nstop containers, wipe named volumes]
     down --> build[docker compose build --no-cache\nrebuild Jenkins image]
     build --> up[docker compose up -d\nstart containers detached]
     up --> tail[timeout 30 docker logs -f jenkins\ntail log for startup confirmation]
@@ -461,7 +453,7 @@ The script resolves `COMPOSE_DIR` relative to its own location via `dirname "$0"
 ~/devops-oci/scripts/rebuild-containers.sh
 ```
 
-The rebuild wipes `jenkins_home` and recreates it from JCasC. All manual UI changes to jobs or credentials are lost on rebuild — make them in `jenkins.yaml` instead.
+The full rebuild wipes all named volumes (`jenkins_home`, `certs`, `vhost`, `html`, and `acme`). `jenkins_home` is recreated from JCasC (all manual UI changes to jobs or credentials are lost — make them in `jenkins.yaml` instead), and `acme-companion` automatically re-issues the TLS certificate on startup.
 
 ## Secrets and Credentials
 
@@ -523,7 +515,7 @@ base64 -w0 ~/.ssh/mc-oci-deploy
 
 ### Deploying or rebuilding the container stack
 
-After any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, `init.groovy.d/`, `compose.yaml`, or `ydjs-hub.me.conf`:
+After any change to `Dockerfile`, `plugins.txt`, `jenkins.yaml`, `init.groovy.d/`, or `compose.yaml`:
 
 ```bash
 # 1. Transfer updated files from the repo to the VM
@@ -533,34 +525,32 @@ scp -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
     devops-oci/docker/compose.yaml \
     ubuntu@150.136.126.93:~/devops-oci/docker/
 
-# 2. Ensure docker/.env exists on the VM with real values
+# 2. Ensure docker/.env exists on the VM with real values (chmod 600)
 # (copy from .env.example and fill in; see Secrets and credentials section)
 
-# 3. Run the rebuild script
+# 3a. Jenkins-only rebuild (recommended when only Jenkins files changed — preserves
+#     docker_certs and docker_acme so Let's Encrypt re-issuance is avoided):
+ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key ubuntu@150.136.126.93 \
+    'cd ~/devops-oci/docker && docker compose build --no-cache jenkins && docker compose stop jenkins && docker compose rm -f jenkins && docker volume rm docker_jenkins_home && docker compose up -d jenkins'
+
+# 3b. Full clean-slate rebuild (wipes all named volumes, including certs and acme):
 ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
     ubuntu@150.136.126.93 '~/devops-oci/scripts/rebuild-containers.sh'
 ```
 
 ### Accessing the Jenkins UI
 
-Jenkins publishes no host port. The `jenkins` container's port 8080 is not bound
-to the VM's network interface (`HostConfig.PortBindings` is `{}`), so
-`http://150.136.126.93:8080` does not work. There are two ways in.
+Jenkins publishes no host port. The `jenkins` container's port 8080 is not bound to the VM's network interface (`HostConfig.PortBindings` is `{}`), so `http://150.136.126.93:8080` does not work. There are two ways in.
 
-**Option A — HTTPS via nginx (primary path)**
+**Option A — HTTPS via nginx-proxy (primary path)**
 
-Open `https://ydjs-hub.me/` in a browser. The nginx container terminates TLS and
-reverse-proxies to `jenkins:8080` on the Docker bridge network. Log in with the
-credentials in `docker/.env` on the VM (`admin` / value of `JENKINS_ADMIN_PASSWORD`).
+Open `https://ydjs-hub.me/` in a browser. The `nginx-proxy` container terminates TLS and reverse-proxies to `jenkins:8080` on the Docker bridge network via label-driven routing. Log in with the credentials in `docker/.env` on the VM (`admin` / value of `JENKINS_ADMIN_PASSWORD`).
 
-This requires DNS for `ydjs-hub.me` to resolve to `150.136.126.93` and the Let's
-Encrypt certificate to be valid. If either condition fails, use Option B.
+This requires DNS for `ydjs-hub.me` to resolve to `150.136.126.93`. The TLS certificate is auto-managed by `acme-companion` and will be valid after the first successful ACME issuance following stack startup. If the cert has not yet been issued, use Option B.
 
 **Option B — SSH tunnel to the Docker bridge IP (fallback)**
 
-The Jenkins container's bridge IP is `172.18.0.3` (verify with
-`docker inspect jenkins --format '{{.NetworkSettings.Networks.docker_default.IPAddress}}'`
-on the VM). Forward a local port through SSH directly to that IP:
+The Jenkins container's bridge IP is `172.18.0.3` (verify with `docker inspect jenkins --format '{{.NetworkSettings.Networks.docker_default.IPAddress}}'` on the VM). Forward a local port through SSH directly to that IP:
 
 ```bash
 # Run on your laptop, keep the terminal open:
@@ -569,23 +559,20 @@ ssh -i ~/.ssh/vm-oci-arm-a1-ubuntu@150.136.126.93.key \
     -N ubuntu@150.136.126.93
 ```
 
-Then open `http://localhost:9090/` in a browser. The tunnel stays open as long as
-the `ssh` process runs; close it with Ctrl+C when done.
+Then open `http://localhost:9090/` in a browser. The tunnel stays open as long as the `ssh` process runs; close it with Ctrl+C when done.
 
-> [!NOTE]
-> If the container is recreated by `rebuild-containers.sh`, its bridge IP may
-> change. Re-run the `docker inspect` command on the VM to get the current IP
-> before opening a new tunnel. Option A (nginx) is unaffected by IP changes.
+> [!NOTE] If the container is recreated by `rebuild-containers.sh`, its bridge IP may change. Re-run the `docker inspect` command on the VM to get the current IP before opening a new tunnel. Option A (`nginx-proxy`) is unaffected by IP changes.
 
 ### Firewall and TLS setup
 
 The VM uses `iptables` directly (not `ufw`). The _required_ ingress rules:
 
 ```bash
-# Bedrock UDP and Minecraft TCP
+# Bedrock UDP + TCP (Geyser NetherNet built-in signaling requires TCP 19132) and Java TCP
 sudo iptables -I INPUT -p udp --dport 19132 -j ACCEPT
+sudo iptables -I INPUT -p tcp --dport 19132 -j ACCEPT
 sudo iptables -I INPUT -p tcp --dport 25565 -j ACCEPT
-# HTTP and HTTPS for nginx
+# HTTP and HTTPS for nginx-proxy
 sudo iptables -I INPUT 5 -p tcp --dport 80  -j ACCEPT
 sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
 # Persist across reboots
@@ -593,18 +580,50 @@ sudo apt install iptables-persistent -y
 sudo netfilter-persistent save
 ```
 
-TLS certificates are managed by Certbot and auto-renew via a systemd timer. To issue or renew manually:
+> [!IMPORTANT] The **OCI Console VCN Security List** (or attached NSG) must mirror these ingress rules — specifically **both UDP `19132` and TCP `19132`** (Source CIDR `0.0.0.0/0`, stateful). Geyser 2.12+ defaults to `transport: nethernet` with `signaling.mode: builtin`, which serves initial HTTP/WebSocket signaling on TCP `19132`; if TCP `19132` is missing from either `iptables` or the OCI Security List, Bedrock clients fail with `Terracotta` (`InitialConnection-149`). Verify external reachability with `curl -I http://150.136.126.93:19132/` (an immediate `HTTP/1.1 404 Not Found` confirms signaling is reachable).
+
+TLS certificates are issued and renewed automatically by the `acme-companion` container. No host Certbot installation is required.
+
+**Pre-migration (run once before switching from host Certbot):**
 
 ```bash
-sudo certbot --nginx -d ydjs-hub.me -d www.ydjs-hub.me
-sudo certbot renew --dry-run   # verify the renewal timer works
+# Disable the host Certbot timer and service to prevent conflicts with the
+# containerized cert path.
+sudo systemctl disable --now certbot.timer certbot.service
 ```
 
-After editing the nginx site config:
+**First startup (automatic issuance):**
+
+Bring the stack up normally. `acme-companion` detects the `LETSENCRYPT_HOST=ydjs-hub.me` label on the `jenkins` container and issues a certificate automatically via the ACME HTTP-01 challenge. This takes a minute or two and requires port 80 to be reachable from the internet. Monitor progress with:
 
 ```bash
-docker exec nginx nginx -t       # validate inside the container
-docker compose -f ~/devops-oci/docker/compose.yaml restart nginx
+docker logs acme-companion -f
+```
+
+**Validating the nginx-proxy configuration:**
+
+```bash
+docker exec nginx-proxy nginx -t       # validate the generated config inside the container
+docker compose -f ~/devops-oci/docker/compose.yaml exec nginx-proxy nginx -s reload
+```
+
+**Preserving certificates across rebuilds:**
+
+`rebuild-containers.sh` runs `docker compose down --volumes`, which wipes both `docker_certs` and `docker_acme`. If `acme-companion` re-issues automatically on startup, repeated full rebuilds can count against Let's Encrypt duplicate-certificate rate limits.
+
+- For Jenkins-only changes (`Dockerfile`, `jenkins.yaml`, `plugins.txt`, `init.groovy.d/`), use the targeted Jenkins-only rebuild shown above so `docker_certs` and `docker_acme` remain untouched.
+- If a full teardown is required without re-issuance, back up `docker_certs` and `docker_acme` to a host directory _before_ running `docker compose down --volumes`, then restore both volumes _after_ `down --volumes` and _before_ `docker compose up -d` (do not copy `/etc/letsencrypt` directly into `docker_certs`, because `nginx-proxy` expects flat `<domain>.crt`/`.key` symlinks rather than Certbot's `live/` tree):
+
+```bash
+# Backup (before down --volumes)
+mkdir -p ~/certs-backup/certs ~/certs-backup/acme
+docker run --rm -v docker_certs:/src:ro -v ~/certs-backup/certs:/dest alpine sh -c "cp -a /src/. /dest/"
+docker run --rm -v docker_acme:/src:ro  -v ~/certs-backup/acme:/dest  alpine sh -c "cp -a /src/. /dest/"
+
+# Restore (after down --volumes, before up -d)
+docker volume create docker_certs && docker volume create docker_acme
+docker run --rm -v ~/certs-backup/certs:/src:ro -v docker_certs:/dest alpine sh -c "cp -a /src/. /dest/"
+docker run --rm -v ~/certs-backup/acme:/src:ro  -v docker_acme:/dest  alpine sh -c "cp -a /src/. /dest/"
 ```
 
 ### Manual Minecraft server operations
@@ -651,8 +670,9 @@ docker ps
 # Jenkins startup log (last 50 lines)
 docker logs jenkins --tail 50
 
-# nginx config validation
-docker exec nginx nginx -t
+# nginx-proxy config validation and ACME status
+docker exec nginx-proxy nginx -t
+docker logs acme-companion --tail 30
 
 # Screen session
 screen -ls
@@ -752,8 +772,8 @@ Side-by-side comparison:
 | Jenkins accesses host via | `/var/run/docker.sock` mount | SSH keypair |
 | docker-cli in image | _Required_ | Not needed |
 | docker-compose in image | _Required_ | Not needed |
-| Jenkins port on host | Published (9090:8080) | Not published (nginx proxies) |
-| Jenkins UI access | Direct on port 9090 | Via nginx HTTPS on 443 |
+| Jenkins port on host | Published (9090:8080) | Not published (`nginx-proxy`) |
+| Jenkins UI access | Direct on port 9090 | Via `nginx-proxy` HTTPS on 443 |
 | Setup wizard | Skipped via JAVA_OPTS | Skipped via JAVA_OPTS + JCasC |
 | Plugin install | Build-time | Build-time |
 | Job/credential config | Manual UI | JCasC YAML + Groovy init script |
@@ -784,22 +804,26 @@ unclassified:
 
 ### JCasC inlined pipeline escaping
 
-Jenkinsfile content inlined in `jenkins.yaml` passes through three layers: YAML block scalar, Job DSL `script('''...''')` single-quoted string, and Groovy `sh "..."`. Multi-line `sh """..."""` with a backslash line continuation (`\\\\` in the YAML, `\\` in the Groovy string, `\` to the shell) does not survive this chain. The shell receives a literal backslash-space rather than a continuation, so the host argument on the second line is treated as a separate bare word, `MC_HOST` expands to empty, and SSH reports "hostname contains invalid characters".
+Jenkinsfile content inlined in `jenkins.yaml` passes through four layers: YAML block scalar, JCasC `SecretSourceResolver` variable substitution, Job DSL `script('''...''')` single-quoted string, and Groovy `sh "..."`. Two escaping pitfalls apply in this chain:
 
-The fix is to place the entire `ssh` command on a single line:
+1. **Multi-line backslash continuation** — Multi-line `sh """..."""` with a backslash line continuation (`\\\\` in the YAML, `\\` in the Groovy string, `\` to the shell) does not survive this chain cleanly, so the entire `ssh` invocation must remain on a single line.
+2. **JCasC `${...}` variable interpolation** — JCasC evaluates every unescaped `${VAR}` expression anywhere in `jenkins.yaml` at startup via `SecretSourceResolver`. Leaving `${MC_HOST}` unescaped causes JCasC to log `Found unresolved variable 'MC_HOST'. Will default to empty string` and strip the host argument out of the generated job `config.xml`. Prefixing with a caret (`^${MC_HOST}`) instructs JCasC to drop the caret and emit literal `${MC_HOST}` for pipeline runtime evaluation.
 
 ```groovy
-// Wrong (multi-line, breaks in JCasC-inlined context):
+// Wrong (multi-line continuation and unescaped JCasC variable):
 sh """
     ssh -o StrictHostKeyChecking=accept-new \\
         ${MC_HOST} '~/deploy/mc-deploy.sh --reboot'
 """
 
-// Correct (single-line):
+// Wrong (single-line, but JCasC strips ${MC_HOST} to empty string on startup):
 sh "ssh -o StrictHostKeyChecking=accept-new ${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
+
+// Correct (single-line with JCasC caret escape):
+sh "ssh -o StrictHostKeyChecking=accept-new ^${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
 ```
 
-The standalone `jenkins/` Jenkinsfiles use the multi-line form for readability — they are never processed by Job DSL so the escaping is correct in that context.
+The standalone `jenkins/` Jenkinsfiles use the multi-line form without a caret for readability — they are never processed by JCasC or Job DSL so neither transformation applies there.
 
 ### Deployment history
 
@@ -822,31 +846,36 @@ Fixed during refactor04: `resolve_latest_tag` was rewritten after GitHub changed
 Bugs found and fixed during the live rebuild:
 
 - JCasC `rootUrl` placed under `jenkins:` instead of `unclassified.location` (fix: commit `399ec84`).
-- Inlined `sh """..."""` multi-line continuation broke `MC_HOST` expansion (fix: commit `c26009c`; see the escaping note above).
+- Inlined `sh """..."""` multi-line continuation broke the `ssh` command (partial fix: commit `c26009c`; JCasC `${MC_HOST}` caret escaping completed during refactor06 verification — see escaping note above).
 
 After refactor05, the Jenkins admin identity changed from `jaehoonsong` (manual wizard) to `admin` (JCasC). The admin password is set via `JENKINS_ADMIN_PASSWORD` in `docker/.env` on the VM.
 
+**refactor06-containerized-tls** replaced the hand-configured `nginx` Compose service and its host bind-mount of `/etc/letsencrypt` with the `nginx-proxy` + `acme-companion` container pair (Approach 2 from `TODO.md`). The entire TLS certificate lifecycle — issuance, storage, and renewal — now runs inside the Compose stack with no host Certbot installation or host nginx service required. Files changed: `devops-oci/docker/compose.yaml` (`nginx` service replaced, `jenkins` routing labels added, four new named volumes declared), `devops-oci/nginx/ydjs-hub.me.conf` (deleted), `devops-oci/docker/jenkins.yaml` (JCasC `^${MC_HOST}` escaping fixed for `Deploy_Job` and `Reboot_Action`), `devops-oci/scripts/rebuild-containers.sh` (certs volume warning and Jenkins-only rebuild comments added), `devops-oci/README.md` (diagrams, prose, runbook, escaping note, and live state updated), and `devops-oci/TODO.md` (Approach 2 chosen and acceptance criteria marked).
+
 ## Current Live State
 
-The following snapshot reflects the state after the refactor05 rebuild and the successful Reboot_Action verification run.
+The following snapshot reflects the state after the refactor06 containerized-TLS deployment, the JCasC `^${MC_HOST}` fix, and the successful `Reboot_Action` #1 verification run (`2026-12-03 UTC`).
 
 ```text
 VM:              ubuntu@150.136.126.93  OCI ARM A1, Ubuntu 24.04.3, aarch64
-screen session:  1761611.mc (Detached)
-java pid:        (relaunched by Reboot_Action; check with pgrep -f mc-lovers)
+screen session:  2839791.mc (Detached)
+java pid:        (relaunched by Reboot_Action #1; check with pgrep -f mc-lovers)
 server:          purpur-1.21.4-2416.jar, -Xms1024M -Xmx1024M
 TCP 25565:       LISTEN
-UDP 19132:       UNCONN
+TCP 19132:       LISTEN (Geyser NetherNet built-in signaling; open in iptables and OCI VCN Security List)
+UDP 19132:       UNCONN (Geyser NetherNet WebRTC media)
 TAG_MARKER:      v2.0.2
 swap:            /swapfile 4G active, vm.swappiness=10
 docker:          29.8.1, Compose v5.5.1
 jenkins image:   custom (built from docker/Dockerfile)
-containers:      jenkins (Up), nginx (Up)
-nginx TLS:       cert CN=ydjs-hub.me, Let's Encrypt (from /etc/letsencrypt)
-nginx upstream:  http://jenkins:8080 (service-name DNS)
-jenkins admin:   admin  (password in docker/.env on VM)
+containers:      jenkins (Up), nginx-proxy (Up), acme-companion (Up)
+volumes:         docker_jenkins_home, docker_certs, docker_vhost, docker_html, docker_acme
+host certbot:    certbot.timer disabled/inactive, certbot.service static/inactive
+TLS cert:        CN=ydjs-hub.me, Let's Encrypt (CN=YR2), valid 2026-12-03 to 2027-03-03 (in docker_certs)
+proxy upstream:  nginx-proxy VIRTUAL_HOST label routing -> 172.18.0.3:8080 (docker_default)
+jenkins admin:   admin  (password in ~/devops-oci/docker/.env, chmod 600)
 jenkins URL:     https://ydjs-hub.me/
-jenkins jobs:    Deploy_Job (cron 0 0 * * *), Reboot_Action (manual)
+jenkins jobs:    Deploy_Job (cron 0 0 * * *), Reboot_Action (manual, #1 SUCCESS)
 jenkins cred:    mc-oci-deploy-key (SSH Username with private key, username: ubuntu)
 ```
 
