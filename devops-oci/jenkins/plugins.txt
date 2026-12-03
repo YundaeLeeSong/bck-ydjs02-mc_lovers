@@ -1,0 +1,23 @@
+# Jenkins plugins required by the two thin SSH-wrapper jobs (Deploy_Job,
+# Reboot_Action). Install via jenkins-plugin-cli during the Docker build step
+# (see devops-oci/docker/Dockerfile). Dependencies are resolved automatically.
+#
+# ssh-agent             - provides sshagent(){} to load the deploy SSH key into
+#                         an ssh-agent for the SSH-back-to-host calls
+# ssh-credentials       - "SSH Username with private key" credential type that
+#                         stores the dedicated deploy key (never committed)
+# credentials-binding   - secure credential lookup/injection into the pipeline
+# workflow-aggregator   - Declarative Pipeline (pipeline{}) syntax support
+# timestamper           - timestamps(){} option used to prefix build log lines
+# configuration-as-code - JCasC enabler: reads jenkins.yaml at startup to
+#                         configure users, credentials, jobs, and settings
+#                         without the setup wizard (Requirement 1.3)
+# job-dsl               - required by JCasC's jobs: block for creating Pipeline
+#                         jobs from the YAML (Requirement 1.9–1.10)
+ssh-agent
+ssh-credentials
+credentials-binding
+workflow-aggregator
+timestamper
+configuration-as-code
+job-dsl

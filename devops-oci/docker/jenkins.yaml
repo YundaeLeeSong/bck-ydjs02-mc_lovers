@@ -1,0 +1,188 @@
+# JCasC YAML for the OCI ARM A1 VM (refactor05-oci_jenkins_scripted_setup).
+#
+# This file is embedded in the Custom_Jenkins_Image at build time and is read by
+# the configuration-as-code plugin on every Jenkins startup. It configures:
+#   - Jenkins system settings (URL, executors)
+#   - Security realm (local, single admin user)
+#   - Authorization strategy (loggedInUsersCanDoAnything)
+#   - Two Pipeline jobs (Deploy_Job, Reboot_Action) via the job-dsl plugin
+#
+# The SSH deploy credential (mc-oci-deploy-key) is NOT defined here because the
+# private key contains embedded newlines that cannot be reliably passed through
+# a Docker environment variable. It is instead created by the Groovy init script
+# at devops-oci/docker/init.groovy.d/add-deploy-credential.groovy (Requirement 1.7).
+#
+# Requirement refs: 1.5, 1.6, 1.8, 1.9, 1.10
+
+jenkins:
+  # One executor is sufficient for the two thin SSH-wrapper jobs.
+  numExecutors: 1
+
+  # Local security realm: one admin user whose password is sourced from the
+  # JENKINS_ADMIN_PASSWORD environment variable at runtime. The value is never
+  # hardcoded here (Requirement 1.6).
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+
+  # Only the admin user exists, so loggedInUsersCanDoAnything is effectively
+  # admin-only access (Requirement 1.6).
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+# Two Pipeline jobs defined via the job-dsl plugin's JCasC integration.
+# Each script is a Job DSL pipelineJob() closure with the Jenkinsfile content
+# inlined as a multiline YAML string (Requirement 1.9, 1.10).
+jobs:
+  # Deploy_Job: scheduled daily at 00:00 UTC; thin SSH wrapper that calls
+  # ~/deploy/mc-deploy.sh --deploy on the host (Requirement 1.9).
+  - script: |
+      pipelineJob('Deploy_Job') {
+        triggers {
+          cron('0 0 * * *')
+        }
+        definition {
+          cps {
+            script('''
+      // Deploy_Job - scheduled daily auto-deploy of the latest mc-lovers release.
+      //
+      // This job is a THIN SSH wrapper. All deploy logic (download, integrity
+      // validation, graceful stop, bundle swap, readiness verification, rollback)
+      // lives in the single host-side script ~/deploy/mc-deploy.sh so it stays
+      // testable on the host independently of Jenkins and is not duplicated across
+      // the scheduled and manual jobs (design: "Jenkins jobs (thin)").
+      //
+      // Host-binding: the target (the `mc` screen session) is a host user process,
+      // not a container, so this reaches the host over SSH-back-to-host via
+      // host.docker.internal (mapped to the host gateway in compose.yaml) rather
+      // than the Docker-outside-of-Docker pattern used in devops-aws/.
+      //
+      // Secrets: the SSH private key is NOT committed and NOT baked into the image.
+      // It is stored as a Jenkins "SSH Username with private key" credential and
+      // referenced here by ID only (Req 4.3).
+      pipeline {
+          agent any
+
+          // [Deploy credential + host]
+          //
+          // MC_DEPLOY_SSH_CRED is the Jenkins credential ID of the dedicated deploy
+          // key. MC_HOST resolves to the VM host gateway from inside the container.
+          environment {
+              MC_DEPLOY_SSH_CRED = \'mc-oci-deploy-key\'
+              MC_HOST            = \'ubuntu@host.docker.internal\'
+          }
+
+          triggers {
+              // [Schedule]
+              //
+              // Once per day at 00:00. Jenkins cron granularity is one minute; the
+              // "00:00 UTC daily" contract holds because the controller timezone is
+              // pinned to UTC via JAVA_OPTS=-Duser.timezone=UTC in compose.yaml,
+              // so this expression is evaluated in UTC (Req 1.1).
+              cron(\'0 0 * * *\')
+          }
+
+          options {
+              timestamps()
+              disableConcurrentBuilds()
+          }
+
+          stages {
+              stage(\'Deploy latest release\') {
+                  steps {
+                      // sshagent loads the deploy private key into an ssh-agent for
+                      // the duration of the block; the key never lands on disk.
+                      // Escape MC_HOST with a leading caret so JCasC preserves it
+                      // for Groovy pipeline evaluation instead of resolving it at import.
+                      sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
+                          sh "ssh -o StrictHostKeyChecking=accept-new ^${MC_HOST} '~/deploy/mc-deploy.sh --deploy'"
+                      }
+                  }
+              }
+          }
+
+          post {
+              failure {
+                  echo \'Deploy_Job failed. The host script leaves a running server in the mc session.\'
+              }
+              success {
+                  echo \'Deploy_Job succeeded. Latest release is live (or unchanged).\'
+              }
+          }
+      }
+      ''')
+            sandbox(true)
+          }
+        }
+      }
+
+  # Reboot_Action: manually triggered restart of the Minecraft server; calls
+  # ~/deploy/mc-deploy.sh --reboot on the host (Requirement 1.10).
+  - script: |
+      pipelineJob('Reboot_Action') {
+        definition {
+          cps {
+            script('''
+      // Reboot_Action - manually triggered restart of the Minecraft server.
+      //
+      // This job is a THIN SSH wrapper, identical in shape to Deploy_Job but calling
+      // the host script with --reboot: it only stops and relaunches the server from
+      // the currently deployed bundle (no download, no extract) and verifies
+      // readiness on 25565/19132 (design: "--reboot algorithm", Req 3).
+      //
+      // It is manually triggered from the Jenkins web UI (no `triggers` block), so an
+      // authenticated operator drives it on demand (Req 3.1).
+      //
+      // Host-binding and secrets follow the same model as Deploy_Job: SSH-back-to-host
+      // via host.docker.internal, deploy key referenced by Jenkins credential ID only
+      // and never committed (Req 4.3).
+      pipeline {
+          agent any
+
+          environment {
+              MC_DEPLOY_SSH_CRED = \'mc-oci-deploy-key\'
+              MC_HOST            = \'ubuntu@host.docker.internal\'
+          }
+
+          options {
+              timestamps()
+              disableConcurrentBuilds()
+          }
+
+          stages {
+              stage(\'Reboot Minecraft server\') {
+                  steps {
+                      // Escape MC_HOST with a leading caret so JCasC preserves it
+                      // for Groovy pipeline evaluation instead of resolving it at import.
+                      sshagent(credentials: [env.MC_DEPLOY_SSH_CRED]) {
+                          sh "ssh -o StrictHostKeyChecking=accept-new ^${MC_HOST} '~/deploy/mc-deploy.sh --reboot'"
+                      }
+                  }
+              }
+          }
+
+          post {
+              failure {
+                  echo \'Reboot_Action failed to bring the server back on 25565/19132.\'
+              }
+              success {
+                  echo \'Reboot_Action succeeded. Server is reachable in the mc session.\'
+              }
+          }
+      }
+      ''')
+            sandbox(true)
+          }
+        }
+      }
+
+# Jenkins root URL — must live under unclassified.location in JCasC 1.55+.
+# Sets the URL used in notification emails and reverse-proxy redirects
+# (Requirement 1.8).
+unclassified:
+  location:
+    url: "https://ydjs-hub.me/"

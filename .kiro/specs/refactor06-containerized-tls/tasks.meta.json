@@ -1,0 +1,321 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Remove the `nginx` service block entirely (image, container_name, restart, ports, volumes, extra_hosts).": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260711752
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260729240
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261178503
+      }
+    ],
+    "1.2 Add the `nginx-proxy` service block:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260712204
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261180575
+      }
+    ],
+    "1.3 Add the `acme-companion` service block:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260712485
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261182678
+      }
+    ],
+    "1.4 Add three environment variables to the `jenkins` service's `environment` block:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260712734
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261184658
+      }
+    ],
+    "1.5 Add the four new named volumes to the top-level `volumes` block: `certs`, `vhost`, `html`, `acme`. Preserve `jenkins_home`.": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260712997
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261187148
+      }
+    ],
+    "1.6 Update the file header comment to reference refactor06 and describe the new three-service topology (nginx-proxy, acme-companion, jenkins).": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260713270
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261189591
+      }
+    ],
+    "2. Delete `devops-oci/nginx/ydjs-hub.me.conf`": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260713541
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260723099
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261170748
+      }
+    ],
+    "3. Update `devops-oci/scripts/rebuild-containers.sh`": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260713810
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260725120
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261172944
+      }
+    ],
+    "4.1 Container Runtime Topology diagram:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260714121
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260731109
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261191881
+      }
+    ],
+    "4.2 Container Runtime Topology prose:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260714398
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261193874
+      }
+    ],
+    "4.3 Rename the `### nginx container` subsection to `### nginx-proxy and acme-companion containers`:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260714719
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261196093
+      }
+    ],
+    "4.4 Update the `compose.yaml` design decisions note in the `jenkins container` subsection:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260714980
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261198394
+      }
+    ],
+    "4.5 Firewall and TLS setup runbook:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260715255
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261200465
+      }
+    ],
+    "4.6 Accessing Jenkins UI, Option A:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260715496
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261202493
+      }
+    ],
+    "4.7 Deployment history:": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260715748
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261204399
+      }
+    ],
+    "5. Update `devops-oci/TODO.md`": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260716023
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260726983
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261174947
+      }
+    ],
+    "6. Local validation before VM deployment": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260716344
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261207226
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261575279
+      }
+    ],
+    "7. Checkpoint -- review all committed artifacts before VM teardown": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260716666
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261577767
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261609337
+      }
+    ],
+    "8. Pre-migration operator steps on the VM": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260716923
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261611866
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261647185
+      }
+    ],
+    "9. Transfer updated files to the OCI VM and run the rebuild": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260717176
+      },
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261649487
+      },
+      {
+        "executionId": "c3ee1578-cc51-4a9a-8c52-37127d97938a",
+        "chatSessionId": "sess_894684a4-8862-44fc-8dce-31919acb07bb",
+        "timestamp": 1796263420842
+      },
+      {
+        "executionId": "c3ee1578-cc51-4a9a-8c52-37127d97938a",
+        "chatSessionId": "sess_894684a4-8862-44fc-8dce-31919acb07bb",
+        "timestamp": 1796263751077
+      }
+    ],
+    "10. Post-rebuild smoke verification": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796260717456
+      },
+      {
+        "executionId": "e3f121a9-6ecf-4a9c-ae2d-1b51dafc136e",
+        "chatSessionId": "sess_cea25b72-baad-4c01-8044-184f36904175",
+        "timestamp": 1796263787367
+      }
+    ],
+    "1. Update `devops-oci/docker/compose.yaml`": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261189962
+      }
+    ],
+    "4. Update `devops-oci/README.md`": [
+      {
+        "executionId": "b9caafa5-3a4d-40b8-be05-de88d3b7ecb8",
+        "chatSessionId": "sess_3748f141-4cf7-4fca-a5fd-4ed00bdb067d",
+        "timestamp": 1796261204703
+      }
+    ]
+  }
+}

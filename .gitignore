@@ -6320,3 +6320,14 @@ Backup_*
 __pycache__/
 *.py[cod]
 
+
+#############################################
+# Project-specific
+#############################################
+# Real secrets file for the OCI Jenkins + nginx Compose stack.
+# Copy devops-oci/docker/.env.example to devops-oci/docker/.env and fill in values.
+# Never commit the real .env (Requirement 4.4).
+devops-oci/docker/.env
+# Track the Groovy init scripts directory (overrides the generic *.d rule above).
+!devops-oci/docker/init.groovy.d/
+!devops-oci/docker/init.groovy.d/**

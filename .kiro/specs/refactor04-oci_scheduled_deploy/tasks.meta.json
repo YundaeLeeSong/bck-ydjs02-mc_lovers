@@ -1,0 +1,380 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement the `--deploy` path": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732242314
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732253138
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732429289
+      }
+    ],
+    "1.2 Implement the `--reboot` path and rollback": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732242599
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732437632
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732551697
+      }
+    ],
+    "2.1 Write `devops-oci/docker/compose.yaml`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732242810
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732438763
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732552051
+      }
+    ],
+    "2.2 Write `devops-oci/nginx/ydjs-hub.me.conf`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732242988
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732257244
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732431086
+      }
+    ],
+    "2.3 Write `devops-oci/jenkins/` job definitions and plugins": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732243182
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732258637
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732431490
+      }
+    ],
+    "2.4 Write `devops-oci/scripts/provision.sh` and `devops-oci/README.md`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732243348
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732259751
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732432904
+      }
+    ],
+    "3. Checkpoint - Review committed artifacts before touching the VM": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732243591
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732557706
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732589043
+      }
+    ],
+    "4.1 Provision swap": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732243913
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732593776
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790734203645
+      }
+    ],
+    "4.2 Install Docker Engine and Compose": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732244183
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732594704
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790734204953
+      }
+    ],
+    "4.3 Install the deploy script and confirm the live server is untouched": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732244354
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790734208676
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735104160
+      }
+    ],
+    "5.1 Establish the SSH-back-to-host deploy path": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732244563
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735110352
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735411715
+      }
+    ],
+    "5.2 Free host ports 80/443 and launch containers": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732244755
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735111060
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735412954
+      }
+    ],
+    "6.1 Verify safe-deploy behavior end to end": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732244926
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735419316
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735989801
+      }
+    ],
+    "6.2 Verify manual reboot behavior": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732245124
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735993357
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790736199511
+      }
+    ],
+    "6.3 Property test - Server always up": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732245294
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790737699296
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911754693
+      }
+    ],
+    "6.4 Property test - Rollback preserves availability": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732245495
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790736207292
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790737697952
+      }
+    ],
+    "6.5 Property test - Topology invariant": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732245757
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790737700804
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911758552
+      }
+    ],
+    "6.6 Property test - nginx isolation and website hosting": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732245927
+      },
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790737702008
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911758955
+      }
+    ],
+    "7. Produce operator documentation `devops-oci/FEEDBACK.md`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732246113
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911763267
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911822398
+      }
+    ],
+    "8. Final checkpoint - Ensure all verification passes": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732246355
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911824960
+      },
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911833009
+      }
+    ],
+    "1. Author the host deploy script `devops-oci/scripts/mc-deploy.sh`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732552205
+      }
+    ],
+    "2. Author the container and website artifacts under `devops-oci/`": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790732552387
+      }
+    ],
+    "4. Provision the VM base (non-disruptive) via the audited skill": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735104521
+      }
+    ],
+    "5. Configure host-bound access and launch containers": [
+      {
+        "executionId": "133bc847-85b7-49c4-b6e4-8ac46427b331",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790735413436
+      }
+    ],
+    "6. Verify correctness against the live VM": [
+      {
+        "executionId": "91c17e0f-f06f-41cb-8aa4-bbaaeca4930b",
+        "chatSessionId": "sess_c73072d1-1922-4ddb-a647-f5793eaadcf7",
+        "timestamp": 1790911759225
+      }
+    ]
+  }
+}

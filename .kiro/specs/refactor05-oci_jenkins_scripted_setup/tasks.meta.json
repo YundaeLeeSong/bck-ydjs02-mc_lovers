@@ -1,0 +1,235 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Update `devops-oci/jenkins/plugins.txt`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917075891
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917082573
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917108504
+      }
+    ],
+    "2.1 Write the Jenkins system and security section": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076055
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917127864
+      }
+    ],
+    "2.2 Write the jobs section": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076182
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917134263
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917137763
+      }
+    ],
+    "3. Create the Groovy init script for the SSH credential (`devops-oci/docker/init.groovy.d/add-deploy-credential.groovy`)": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076263
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917129263
+      }
+    ],
+    "4. Create `devops-oci/docker/Dockerfile`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076360
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917129650
+      }
+    ],
+    "5. Create `devops-oci/docker/.env.example`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076464
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917083230
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917109072
+      }
+    ],
+    "6. Update `.gitignore` to exclude the real `.env`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076574
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917083704
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917109561
+      }
+    ],
+    "7. Update `devops-oci/docker/compose.yaml`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076773
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917140941
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917485289
+      }
+    ],
+    "8. Update `devops-oci/nginx/ydjs-hub.me.conf`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076907
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917141833
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917485731
+      }
+    ],
+    "9. Create `devops-oci/scripts/rebuild-containers.sh`": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917076999
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917142213
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917486425
+      }
+    ],
+    "10. Local validation before VM deployment": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917077093
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917489206
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917691412
+      }
+    ],
+    "11. Checkpoint — review all committed artifacts before VM teardown": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917077234
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917699483
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917811844
+      }
+    ],
+    "12. Transfer updated files to the OCI VM and run the rebuild": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917077328
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790918702336
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790920251856
+      }
+    ],
+    "13. Post-rebuild smoke verification": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917077431
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790920254373
+      },
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790920823378
+      }
+    ],
+    "2. Create the JCasC YAML (`devops-oci/docker/jenkins.yaml`)": [
+      {
+        "executionId": "c36a89ff-af32-4a01-a569-937ef6917a56",
+        "chatSessionId": "sess_b95d7e07-8eb7-4522-8598-05be13468a7e",
+        "timestamp": 1790917137900
+      }
+    ]
+  }
+}

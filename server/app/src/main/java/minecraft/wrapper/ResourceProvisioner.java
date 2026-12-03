@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -36,6 +37,9 @@ public final class ResourceProvisioner {
 
     // Wipe-and-recreate must finish within this bound or the run aborts.
     private static final long WIPE_TIMEOUT_NANOS = 30L * 1_000_000_000L;
+
+    // Safe characters allowed in a dynamically resolved remote release version token.
+    private static final Pattern SAFE_VERSION_TOKEN = Pattern.compile("^[A-Za-z0-9._+-]+$");
 
     private final Path baseDir;          // resolved Base Runtime Directory
     private final DownloadConfig config; // supplies staging dir name, URLs, patterns
@@ -107,7 +111,8 @@ public final class ResourceProvisioner {
             List<Path> staged = new ArrayList<>();                     // staged jars
             staged.add(downloader.download(config.serverUrl(), staging));
             for (PluginId id : PluginId.values()) {
-                staged.add(downloader.download(config.pluginUrl(id), staging));
+                String resolvedUrl = resolvePluginUrl(id);             // dynamic version
+                staged.add(downloader.download(resolvedUrl, staging));
             }
 
             /*
@@ -147,11 +152,28 @@ public final class ResourceProvisioner {
                         "Could not create the base plugins directory: " + basePlugins,
                         basePlugins, e);
             }
+            Map<PluginId, Path> injectedPlugins = new EnumMap<>(PluginId.class);
             for (Map.Entry<PluginId, Path> entry : recognized.pluginJars().entrySet()) {
                 Path pluginSource = entry.getValue();
                 verifyNonEmpty(pluginSource, "plugin jar (" + entry.getKey() + ")");
                 Path pluginDest = basePlugins.resolve(pluginSource.getFileName().toString());
                 copy(pluginSource, pluginDest, injected);
+                injectedPlugins.put(entry.getKey(), pluginDest);
+            }
+
+            /*
+             * [Remove superseded jars]
+             *
+             * Only after every newly downloaded jar is safely copied into base and
+             * base/plugins, delete older version-tagged jars matching the same
+             * recognition pattern (for example ViaVersion-5.11.0.jar after
+             * ViaVersion-5.12.3.jar is injected) so floating releases never leave
+             * duplicate plugin jars behind.
+             */
+            removeSupersededJars(baseDir, config.serverPattern(), serverDest);
+            for (Map.Entry<PluginId, Path> entry : injectedPlugins.entrySet()) {
+                removeSupersededJars(basePlugins, config.pluginPattern(entry.getKey()),
+                        entry.getValue());
             }
 
             // The injected server jar's Original_Filename is the launch jar name.
@@ -160,6 +182,60 @@ public final class ResourceProvisioner {
             // [Clean on failure] remove what this run added; keep pre-existing base files.
             cleanPartialArtifacts(staging, injected);
             throw e;
+        }
+    }
+
+    /*
+     * [Resolve plugin URL]
+     *
+     * Plugins without a version-lookup URL return their configured download URL
+     * directly. Plugins with plugin.<id>.version.url fetch the latest release
+     * version string (for example from Hangar's latestrelease endpoint), validate
+     * it as a single path-safe token, and substitute {version} into the URL template.
+     */
+    private String resolvePluginUrl(PluginId id) throws ProvisioningException {
+        String templateUrl = config.pluginUrl(id);
+        String versionUrl = config.pluginVersionUrl(id);
+        if (versionUrl == null) {                                      // direct URL
+            return templateUrl;
+        }
+        String version = downloader.fetchText(versionUrl).trim();      // latest release
+        if (!SAFE_VERSION_TOKEN.matcher(version).matches() || version.contains("..")) {
+            throw new ProvisioningException(
+                    "Resolved invalid version token '" + version + "' for " + id
+                            + " from " + versionUrl);
+        }
+        System.out.println("Provisioning: resolved " + id + " latest release -> " + version);
+        return templateUrl.replace(DownloadConfig.VERSION_PLACEHOLDER, version);
+    }
+
+    /*
+     * [Remove superseded jars]
+     *
+     * Lists direct regular-file children of dir (never descending into plugin data
+     * subdirectories) and deletes any jar matching pattern whose filename differs
+     * from currentFile. Called only after all new artifacts are injected so a
+     * mid-run failure never destroys the previously working jars.
+     */
+    private static void removeSupersededJars(Path dir, Pattern pattern, Path currentFile)
+            throws ProvisioningException {
+        String keepName = currentFile.getFileName().toString();
+        try (Stream<Path> children = Files.list(dir)) {
+            List<Path> stale = children
+                    .filter(Files::isRegularFile)                      // regular files only
+                    .filter(p -> {
+                        String name = p.getFileName().toString();
+                        return !name.equals(keepName) && pattern.matcher(name).matches();
+                    })
+                    .toList();
+            for (Path oldJar : stale) {
+                Files.deleteIfExists(oldJar);                          // stale jar
+                System.out.println("Provisioning: removed superseded jar -> "
+                        + oldJar.getFileName());
+            }
+        } catch (IOException e) {
+            throw new ProvisioningException(
+                    "Could not remove superseded jar(s) in " + dir, dir, e);
         }
     }
 

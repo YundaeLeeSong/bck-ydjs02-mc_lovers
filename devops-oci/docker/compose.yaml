@@ -1,0 +1,103 @@
+# Compose orchestration for the OCI ARM A1 VM (refactor06-containerized-tls).
+#
+# Three containers run beside the host-level `screen` session `mc` (the Minecraft server,
+# which is NOT containerized). None of the containers publishes or proxies the Minecraft
+# ports 25565/19132.
+#
+#   - nginx-proxy: nginxproxy/nginx-proxy image. Watches sibling containers for
+#     VIRTUAL_HOST and VIRTUAL_PORT labels via the Docker socket and auto-generates
+#     nginx upstream blocks. Terminates TLS on ports 80/443 using certificates stored
+#     in the certs named volume.
+#   - acme-companion: nginxproxy/acme-companion image. Watches for LETSENCRYPT_HOST
+#     labels, obtains and renews Let's Encrypt certificates into the certs named volume
+#     using HTTP-01 challenges served by nginx-proxy. No host Certbot or host nginx
+#     service is required.
+#   - jenkins: custom image built from devops-oci/docker/Dockerfile. Secrets are sourced
+#     from .env (gitignored). The Jenkins web UI is NOT published to the host; all browser
+#     traffic reaches it via nginx-proxy over HTTPS.
+#
+# Secrets: JENKINS_ADMIN_PASSWORD and MC_DEPLOY_PRIVATE_KEY_B64 are read from .env at
+# runtime. Copy .env.example to .env and fill in real values before running
+# docker compose up or rebuild-containers.sh.
+
+services:
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy
+    container_name: nginx-proxy
+    restart: unless-stopped
+    # Serve the website on the standard HTTP/HTTPS host ports. The host-level nginx
+    # service must be disabled/masked first so these ports are free. Minecraft ports
+    # 25565/19132 are never published here.
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Read-only socket mount so nginx-proxy can discover sibling container labels.
+      # The nginx-proxy image reads from /tmp/docker.sock (not /var/run/docker.sock).
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      # TLS certificates written by acme-companion, served by nginx-proxy.
+      - certs:/etc/nginx/certs
+      # Per-vhost nginx config overrides managed by nginx-proxy.
+      - vhost:/etc/nginx/vhost.d
+      # Webroot used by acme-companion to serve HTTP-01 challenge files.
+      - html:/usr/share/nginx/html
+
+  acme-companion:
+    image: nginxproxy/acme-companion
+    container_name: acme-companion
+    restart: unless-stopped
+    # Inherit certs, vhost, and html volumes from nginx-proxy without redeclaring them.
+    volumes_from:
+      - nginx-proxy
+    volumes:
+      # Read-only socket mount so acme-companion can watch for LETSENCRYPT_HOST labels.
+      # The acme-companion image reads from /var/run/docker.sock (distinct from the
+      # /tmp/docker.sock path used by the nginx-proxy image).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Persist acme.sh account state and cert staging across container restarts.
+      - acme:/etc/acme.sh
+    environment:
+      # Contact address sent to Let's Encrypt for expiry notices and account registration.
+      DEFAULT_EMAIL: manual20151276@gmail.com
+
+  jenkins:
+    # Build the custom Jenkins image from the Dockerfile in this directory.
+    # Build context is set to the parent devops-oci/ directory so the Dockerfile can
+    # COPY both docker/jenkins.yaml and jenkins/plugins.txt (design: build-context
+    # decision, Requirement 2.1).
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: jenkins
+    restart: unless-stopped
+    # No ports: block -- Jenkins is reachable only within the Compose bridge network
+    # via the nginx-proxy reverse proxy. Removing the loopback binding stops direct
+    # host access on 8080.
+    env_file:
+      # Sources JENKINS_ADMIN_PASSWORD and MC_DEPLOY_PRIVATE_KEY_B64.
+      # Compose fails with a clear error if .env is absent.
+      - .env
+    environment:
+      # Pin the JVM timezone to UTC so the Deploy_Job cron (0 0 * * *) evaluates
+      # at 00:00 UTC, matching the VM timezone (Etc/UTC).
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Duser.timezone=UTC"
+      # Labels consumed by nginx-proxy: route ydjs-hub.me traffic to jenkins:8080.
+      VIRTUAL_HOST: ydjs-hub.me
+      VIRTUAL_PORT: "8080"
+      # Label consumed by acme-companion: obtain and renew a cert for ydjs-hub.me.
+      LETSENCRYPT_HOST: ydjs-hub.me
+    volumes:
+      # Persist Jenkins configuration, jobs, credentials, and plugins across restarts.
+      # Wiped intentionally by `docker compose down --volumes` during a full rebuild.
+      - jenkins_home:/var/jenkins_home
+    extra_hosts:
+      # Resolve the VM host from inside the container for the SSH-back-to-host deploy
+      # path used by Deploy_Job and Reboot_Action.
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  jenkins_home:
+  certs:   # TLS certificates written by acme-companion, read by nginx-proxy
+  vhost:   # Per-vhost nginx config overrides managed by nginx-proxy
+  html:    # Webroot for ACME HTTP-01 challenge files
+  acme:    # acme.sh state (account, cert staging) used by acme-companion

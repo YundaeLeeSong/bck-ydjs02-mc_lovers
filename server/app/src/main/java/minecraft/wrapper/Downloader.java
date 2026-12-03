@@ -50,4 +50,19 @@ public interface Downloader {
      *                               name.
      */
     Path download(String url, Path stagingDir) throws ProvisioningException;
+
+    /**
+     * Fetches a short UTF-8 text response from {@code url}, such as a remote
+     * latest-release version endpoint, returning the trimmed body.
+     * <p>
+     * A non-success HTTP status, a blank response body, or a network/timeout
+     * failure throws {@link ProvisioningException} naming the URL.
+     * </p>
+     *
+     * @param url The absolute URL returning plain-text metadata.
+     * @return The non-blank, trimmed UTF-8 response body.
+     * @throws ProvisioningException When the request fails, times out, returns a
+     *                               non-2xx status, or yields a blank body.
+     */
+    String fetchText(String url) throws ProvisioningException;
 }
