@@ -215,7 +215,7 @@ stateDiagram-v2
 1. Resolve the latest tag by following the `releases/latest` page redirect and parsing `.../releases/tag/<tag>`. (The release asset **CDN** (**C**ontent **D**elivery **N**etwork) URL no longer carries the tag after a GitHub CDN change; the page redirect is stable.)
 2. Read `~/.mc-lovers-deployed-tag`. If it matches the resolved tag, log "no change" and exit 0 without touching the server.
 3. Download the archive to `~/mc-lovers-ubuntu-arm64.tar.gz.tmp`.
-4. Validate: `tar -tzf` must succeed and the listing must contain `mc-lovers/bin/mc-lovers`. Abort before touching the live bundle on failure.
+4. Validate: `tar -tzf` must succeed and the listing must contain `mc-lovers/bin/mc-lovers` (matched with `grep ... >/dev/null` rather than `grep -q` so `tar` drains cleanly under `set -euo pipefail` without triggering `SIGPIPE` exit `141` on large archives). Abort before touching the live bundle on failure.
 5. Extract to `~/mc-lovers.new`.
 6. Gracefully stop `mc`: send `stop` via `screen -X stuff`, wait up to 60 s for the java child to exit, then kill by PID if needed.
 7. Preserve `~/mc-lovers` as `~/mc-lovers.prev` for rollback.
@@ -850,21 +850,24 @@ Bugs found and fixed during the live rebuild:
 
 After refactor05, the Jenkins admin identity changed from `jaehoonsong` (manual wizard) to `admin` (JCasC). The admin password is set via `JENKINS_ADMIN_PASSWORD` in `docker/.env` on the VM.
 
-**refactor06-containerized-tls** replaced the hand-configured `nginx` Compose service and its host bind-mount of `/etc/letsencrypt` with the `nginx-proxy` + `acme-companion` container pair (Approach 2 from `TODO.md`). The entire TLS certificate lifecycle — issuance, storage, and renewal — now runs inside the Compose stack with no host Certbot installation or host nginx service required. Files changed: `devops-oci/docker/compose.yaml` (`nginx` service replaced, `jenkins` routing labels added, four new named volumes declared), `devops-oci/nginx/ydjs-hub.me.conf` (deleted), `devops-oci/docker/jenkins.yaml` (JCasC `^${MC_HOST}` escaping fixed for `Deploy_Job` and `Reboot_Action`), `devops-oci/scripts/rebuild-containers.sh` (certs volume warning and Jenkins-only rebuild comments added), `devops-oci/README.md` (diagrams, prose, runbook, escaping note, and live state updated), and `devops-oci/TODO.md` (Approach 2 chosen and acceptance criteria marked).
+**refactor06-containerized-tls** replaced the hand-configured `nginx` Compose service and its host bind-mount of `/etc/letsencrypt` with the `nginx-proxy` + `acme-companion` container pair (Approach 2 from `TODO.md`). The entire TLS certificate lifecycle — issuance, storage, and renewal — now runs inside the Compose stack with no host Certbot installation or host nginx service required. Files changed: `devops-oci/docker/compose.yaml` (`nginx` service replaced, `jenkins` routing labels added, four new named volumes declared), `devops-oci/nginx/ydjs-hub.me.conf` (deleted), `devops-oci/docker/jenkins.yaml` (JCasC `^${MC_HOST}` escaping fixed for `Deploy_Job` and `Reboot_Action`), `devops-oci/scripts/rebuild-containers.sh` (certs volume warning and Jenkins-only rebuild comments added), `devops-oci/scripts/mc-deploy.sh` (`validate_archive` fixed to drain `tar -tzf` via `grep ... >/dev/null` instead of `grep -q` to avoid `SIGPIPE` exit `141` under `set -euo pipefail`), `devops-oci/README.md` (diagrams, prose, runbook, TCP `19132` NetherNet firewall rule, escaping note, and live state updated), and `devops-oci/TODO.md` (Approach 2 chosen and acceptance criteria marked).
+
+Post-refactor06 rollout verification (`v3.0.1`, `2026-12-03 UTC`): added inbound `TCP 19132` in both host `iptables` and the OCI VCN Security List for Geyser NetherNet built-in signaling, patched the `mc-deploy.sh` `SIGPIPE` validation bug on the host, and confirmed `Deploy_Job` cleanly upgraded `v2.0.2` to `v3.0.1` (dynamically provisioning `ViaVersion 5.12.3` and `ViaBackwards 5.12.3` from Hangar `latestrelease`).
 
 ## Current Live State
 
-The following snapshot reflects the state after the refactor06 containerized-TLS deployment, the JCasC `^${MC_HOST}` fix, and the successful `Reboot_Action` #1 verification run (`2026-12-03 UTC`).
+The following snapshot reflects the state after the refactor06 containerized-TLS deployment, the `mc-deploy.sh` `SIGPIPE` fix, and the successful `Deploy_Job` rollout of `v3.0.1` (`2026-12-03 UTC`).
 
 ```text
 VM:              ubuntu@150.136.126.93  OCI ARM A1, Ubuntu 24.04.3, aarch64
-screen session:  2839791.mc (Detached)
-java pid:        (relaunched by Reboot_Action #1; check with pgrep -f mc-lovers)
+screen session:  2845031.mc (Detached)
+java pid:        (relaunched by Deploy_Job v3.0.1; check with pgrep -f mc-lovers)
 server:          purpur-1.21.4-2416.jar, -Xms1024M -Xmx1024M
+plugins:         Geyser-Spigot 2.12.1-b1317, floodgate 2.2.5-SNAPSHOT, ViaVersion 5.12.3, ViaBackwards 5.12.3
 TCP 25565:       LISTEN
 TCP 19132:       LISTEN (Geyser NetherNet built-in signaling; open in iptables and OCI VCN Security List)
 UDP 19132:       UNCONN (Geyser NetherNet WebRTC media)
-TAG_MARKER:      v2.0.2
+TAG_MARKER:      v3.0.1
 swap:            /swapfile 4G active, vm.swappiness=10
 docker:          29.8.1, Compose v5.5.1
 jenkins image:   custom (built from docker/Dockerfile)
@@ -875,7 +878,7 @@ TLS cert:        CN=ydjs-hub.me, Let's Encrypt (CN=YR2), valid 2026-12-03 to 202
 proxy upstream:  nginx-proxy VIRTUAL_HOST label routing -> 172.18.0.3:8080 (docker_default)
 jenkins admin:   admin  (password in ~/devops-oci/docker/.env, chmod 600)
 jenkins URL:     https://ydjs-hub.me/
-jenkins jobs:    Deploy_Job (cron 0 0 * * *), Reboot_Action (manual, #1 SUCCESS)
+jenkins jobs:    Deploy_Job (cron 0 0 * * *, v3.0.1 SUCCESS), Reboot_Action (manual, #1 SUCCESS)
 jenkins cred:    mc-oci-deploy-key (SSH Username with private key, username: ubuntu)
 ```
 

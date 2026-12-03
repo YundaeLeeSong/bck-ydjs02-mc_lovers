@@ -106,6 +106,15 @@ download_archive() {
 # `tar -tzf` proves the archive is a readable gzip tar (catches truncation and
 # non-tar payloads). The listing must also contain the launcher member, so a
 # well-formed but wrong archive is rejected before the live bundle is swapped.
+#
+# [Past version]
+# if ! tar -tzf "$ARCHIVE.tmp" | grep -q '^mc-lovers/bin/mc-lovers$'; then  # quiet grep
+#
+# Under `set -euo pipefail`, `grep -q` exits immediately once the launcher entry
+# is matched near the start of the archive, sending SIGPIPE (exit 141) to `tar`
+# while it lists the remaining bundled JDK runtime files. `pipefail` propagates
+# 141 and causes a false validation failure. Redirecting plain `grep` output to
+# `/dev/null` drains the pipe cleanly so `tar` always exits 0.
 validate_archive() {
     log "validating archive integrity"
     if ! tar -tzf "$ARCHIVE.tmp" >/dev/null 2>&1; then
@@ -113,7 +122,7 @@ validate_archive() {
         err "archive is truncated or not a valid tar.gz"
         return 1
     fi
-    if ! tar -tzf "$ARCHIVE.tmp" | grep -q '^mc-lovers/bin/mc-lovers$'; then
+    if ! tar -tzf "$ARCHIVE.tmp" | grep '^mc-lovers/bin/mc-lovers$' >/dev/null; then  # pipe drain
         rm -f "$ARCHIVE.tmp"
         err "archive does not contain mc-lovers/bin/mc-lovers"
         return 1
